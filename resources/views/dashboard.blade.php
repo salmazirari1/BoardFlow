@@ -361,6 +361,9 @@
                         <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
                     </svg>
                     <h3 class="font-semibold text-lg text-slate-800">Actions Rapides</h3>
+                    <span class="text-xs text-slate-500 bg-slate-100 px-2 py-1 rounded-full">
+                        Raccourcis: Ctrl+A, M, N, O, E, B
+                    </span>
                 </div>
                 <button
                     @click="isExpanded = !isExpanded"
@@ -417,6 +420,12 @@
                                     <svg class="w-6 h-6" :class="action.color" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path>
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                                    </svg>
+                                </template>
+                                <!-- AlertTriangle Icon -->
+                                <template x-if="action.icon === 'AlertTriangle'">
+                                    <svg class="w-6 h-6" :class="action.color" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
                                     </svg>
                                 </template>
                                 
@@ -1234,6 +1243,45 @@
 
 <script>
 
+// Variable globale pour le comité sélectionné
+window.selectedCommittee = 'audit';
+
+// Fonction pour mettre à jour le dashboard selon le comité sélectionné
+function updateDashboardForCommittee(committeeId) {
+    // Mettre à jour toutes les sections du dashboard
+    console.log('Mise à jour du dashboard pour le comité:', committeeId);
+    
+    // Mettre à jour l'indicateur visuel du comité sélectionné
+    updateCommitteeIndicator(committeeId);
+    
+    // Déclencher un événement personnalisé pour notifier les autres composants
+    window.dispatchEvent(new CustomEvent('committeeChanged', { 
+        detail: { committeeId: committeeId } 
+    }));
+}
+
+// Fonction pour mettre à jour l'indicateur visuel du comité
+function updateCommitteeIndicator(committeeId) {
+    const committeeNames = {
+        'audit': 'Comité d\'Audit',
+        'governance': 'Comité de Gouvernance', 
+        'strategic': 'Comité des Orientations Stratégiques',
+        'board': 'Conseil d\'Administration'
+    };
+    
+    // Mettre à jour le titre de la page si il existe
+    const pageTitle = document.querySelector('h1');
+    if (pageTitle && pageTitle.textContent.includes('Dashboard')) {
+        pageTitle.innerHTML = `Dashboard - ${committeeNames[committeeId] || 'Comité'}`;
+    }
+    
+    // Mettre à jour les sections qui affichent le comité
+    const committeeElements = document.querySelectorAll('[data-committee]');
+    committeeElements.forEach(element => {
+        element.textContent = committeeNames[committeeId] || 'Comité';
+    });
+}
+
 // Fonction Alpine.js pour le Committee Selector
 function committeeSelector() {
     const committees = [
@@ -1282,6 +1330,8 @@ function committeeSelector() {
         selectCommittee(committee) {
             this.selectedCommittee = committee;
             this.open = false;
+            window.selectedCommittee = committee.value;
+            
             // Appel AJAX pour sélectionner le comité côté serveur
             fetch('{{ route("committee.select") }}', {
                 method: 'POST',
@@ -1295,8 +1345,8 @@ function committeeSelector() {
             .then(data => {
                 if (data.success) {
                     console.log('Comité sélectionné:', committee.label);
-                    // Optionnel: recharger la page pour mettre à jour les données
-                    // location.reload();
+                    // Mettre à jour toutes les sections du dashboard
+                    updateDashboardForCommittee(committee.value);
                 }
             })
             .catch(error => {
@@ -1493,6 +1543,8 @@ function markNotificationAsRead(id) {
 }
 
 function selectCommittee(committeeId) {
+    window.selectedCommittee = committeeId;
+    
     fetch('{{ route("committee.select") }}', {
         method: 'POST',
         headers: {
@@ -1504,8 +1556,9 @@ function selectCommittee(committeeId) {
     .then(response => response.json())
     .then(data => {
         if (data.success) {
-            // Mettre à jour l'interface ou recharger la page
-            location.reload();
+            console.log('Comité sélectionné:', committeeId);
+            // Mettre à jour toutes les sections du dashboard
+            updateDashboardForCommittee(committeeId);
         }
     })
     .catch(error => {
@@ -1537,7 +1590,7 @@ function changeUserRole(roleId) {
 // Fonctions Alpine.js pour les composants du dashboard
 function committeeActivity() {
     return {
-        selectedCommittee: 'audit',
+        selectedCommittee: window.selectedCommittee || 'audit',
         committees: [
             {
                 id: 'audit',
@@ -1590,7 +1643,35 @@ function committeeActivity() {
         ],
         selectCommittee(committeeId) {
             this.selectedCommittee = committeeId;
+            window.selectedCommittee = committeeId;
             console.log('Committee selected:', committeeId);
+            
+            // Appel AJAX pour sélectionner le comité côté serveur
+            fetch('{{ route("committee.select") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                },
+                body: JSON.stringify({ committee_id: committeeId })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    console.log('Comité sélectionné:', committeeId);
+                    updateDashboardForCommittee(committeeId);
+                }
+            })
+            .catch(error => {
+                console.error('Erreur:', error);
+            });
+        },
+        
+        init() {
+            // Écouter les changements de comité depuis le sélecteur principal
+            window.addEventListener('committeeChanged', (event) => {
+                this.selectedCommittee = event.detail.committeeId;
+            });
         }
     };
 }
@@ -1790,11 +1871,92 @@ function documentActivity() {
         },
         approveDocument(docId) {
             console.log('Document approved:', docId);
-            // Appel API pour approuver le document
+            
+            // Demander un commentaire optionnel
+            const comment = prompt('Commentaire d\'approbation (optionnel):');
+            
+            fetch(`/documents/${docId}/approve`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                },
+                body: JSON.stringify({ comment: comment })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Mettre à jour l'interface
+                    this.updateDocumentStatus(docId, 'approved');
+                    this.showNotification('Document approuvé avec succès', 'success');
+                } else {
+                    this.showNotification('Erreur lors de l\'approbation', 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Erreur:', error);
+                this.showNotification('Erreur lors de l\'approbation', 'error');
+            });
         },
+        
         rejectDocument(docId) {
             console.log('Document rejected:', docId);
-            // Appel API pour rejeter le document
+            
+            // Demander une raison obligatoire
+            const reason = prompt('Raison du rejet (obligatoire):');
+            if (!reason || reason.trim() === '') {
+                this.showNotification('La raison du rejet est obligatoire', 'error');
+                return;
+            }
+            
+            fetch(`/documents/${docId}/reject`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                },
+                body: JSON.stringify({ reason: reason })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Mettre à jour l'interface
+                    this.updateDocumentStatus(docId, 'rejected');
+                    this.showNotification('Document rejeté avec succès', 'success');
+                } else {
+                    this.showNotification('Erreur lors du rejet', 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Erreur:', error);
+                this.showNotification('Erreur lors du rejet', 'error');
+            });
+        },
+        
+        updateDocumentStatus(docId, newStatus) {
+            // Mettre à jour le statut dans la liste des documents
+            const docIndex = this.documents.findIndex(doc => doc.id === docId);
+            if (docIndex !== -1) {
+                this.documents[docIndex].status = newStatus;
+            }
+        },
+        
+        showNotification(message, type = 'info') {
+            // Créer une notification temporaire
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 p-4 rounded-lg shadow-lg z-50 ${
+                type === 'success' ? 'bg-green-500 text-white' : 
+                type === 'error' ? 'bg-red-500 text-white' : 
+                'bg-blue-500 text-white'
+            }`;
+            notification.textContent = message;
+            
+            document.body.appendChild(notification);
+            
+            // Supprimer après 3 secondes
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
         },
         viewAllDocuments() {
             console.log('Navigate to documents page');
@@ -1920,7 +2082,7 @@ function quickActionToolbar() {
                 icon: 'CheckCircle',
                 color: 'text-emerald-600', // success color
                 shortcut: 'Ctrl+A',
-                count: 5
+                count: {{ $pendingDocumentsCount ?? 0 }}
             },
             {
                 id: 'schedule-meeting',
@@ -1928,7 +2090,7 @@ function quickActionToolbar() {
                 icon: 'Calendar',
                 color: 'text-blue-800', // primary color
                 shortcut: 'Ctrl+M',
-                count: null
+                count: {{ $upcomingMeetingsCount ?? 0 }}
             },
             {
                 id: 'create-action',
@@ -1937,6 +2099,14 @@ function quickActionToolbar() {
                 color: 'text-sky-500', // accent color
                 shortcut: 'Ctrl+N',
                 count: null
+            },
+            {
+                id: 'overdue-actions',
+                label: 'Actions en Retard',
+                icon: 'AlertTriangle',
+                color: 'text-red-600', // red color for overdue
+                shortcut: 'Ctrl+O',
+                count: {{ $overdueActionsCount ?? 0 }}
             },
             {
                 id: 'export-report',
@@ -1963,6 +2133,7 @@ function quickActionToolbar() {
                         'a': 'approve-documents',
                         'm': 'schedule-meeting',
                         'n': 'create-action',
+                        'o': 'overdue-actions',
                         'e': 'export-report',
                         'b': 'notifications'
                     };
@@ -1971,28 +2142,59 @@ function quickActionToolbar() {
                     if (actionId) {
                         event.preventDefault();
                         this.handleAction(actionId);
+                        
+                        // Visual feedback
+                        this.showShortcutFeedback(actionId);
                     }
                 }
             });
+        },
+        
+        showShortcutFeedback(actionId) {
+            // Create a temporary visual feedback
+            const action = this.actions.find(a => a.id === actionId);
+            if (action) {
+                // Find the button element and add a highlight effect
+                const buttons = document.querySelectorAll('[x-data="quickActionToolbar()"] button');
+                buttons.forEach(btn => {
+                    if (btn.textContent.includes(action.label)) {
+                        btn.classList.add('ring-2', 'ring-blue-500', 'ring-opacity-50');
+                        setTimeout(() => {
+                            btn.classList.remove('ring-2', 'ring-blue-500', 'ring-opacity-50');
+                        }, 1000);
+                    }
+                });
+            }
         },
         handleAction(actionId) {
             console.log('Quick action triggered:', actionId);
             switch (actionId) {
                 case 'approve-documents':
-                    window.location.href = '{{ route('document-management.index') }}';
+                    window.location.href = '{{ route('documents.pending-approval') }}';
                     break;
                 case 'schedule-meeting':
                     window.location.href = '{{ route('meetings.create') }}';
                     break;
                 case 'create-action':
-                    window.location.href = '{{ route('action-item-tracking.index') }}';
+                    window.location.href = '{{ route('action-items.create') }}';
+                    break;
+                case 'overdue-actions':
+                    window.location.href = '{{ route('action-items.index') }}?status=overdue';
                     break;
                 case 'export-report':
-                    window.location.href = '{{ route('document-management.index') }}';
+                    window.location.href = '{{ route('documents.index') }}?export=true';
                     break;
                 case 'notifications':
                     const notifBtn = document.querySelector('[x-data="notificationCenter()"] button');
-                    if (notifBtn) { notifBtn.click(); } else { window.location.hash = '#notifications'; }
+                    if (notifBtn) { 
+                        notifBtn.click(); 
+                    } else { 
+                        // Toggle notification panel
+                        const notifPanel = document.querySelector('[x-data="notificationCenter()"]');
+                        if (notifPanel && notifPanel._x_dataStack) {
+                            notifPanel._x_dataStack[0].open = !notifPanel._x_dataStack[0].open;
+                        }
+                    }
                     break;
             }
         }

@@ -253,4 +253,76 @@ class DocumentController extends Controller
         return redirect()->route('documents.index')
             ->with('success', 'Document mis à jour avec succès');
     }
+    
+    public function approve(Request $request, Document $document)
+    {
+        // Vérifier les permissions (optionnel)
+        // if (!auth()->user()->can('approve', $document)) {
+        //     abort(403);
+        // }
+        
+        $request->validate([
+            'comment' => 'nullable|string|max:500'
+        ]);
+        
+        // Mettre à jour le statut du document
+        $document->update([
+            'status' => 'approved',
+            'approved_by' => auth()->id(),
+            'approved_at' => now(),
+            'approval_comment' => $request->input('comment')
+        ]);
+        
+        // Créer une notification pour l'auteur du document
+        if ($document->user_id) {
+            \App\Models\Notification::create([
+                'user_id' => $document->user_id,
+                'content' => "Votre document '{$document->name}' a été approuvé.",
+                'read' => false,
+                'type' => 'document_approved'
+            ]);
+        }
+        
+        return response()->json([
+            'success' => true,
+            'message' => 'Document approuvé avec succès'
+        ]);
+    }
+    
+    public function reject(Request $request, Document $document)
+    {
+        // Vérifier les permissions (optionnel)
+        // if (!auth()->user()->can('approve', $document)) {
+        //     abort(403);
+        // }
+        
+        $request->validate([
+            'reason' => 'required|string|max:500'
+        ]);
+        
+        // Mettre à jour le statut du document
+        $document->update([
+            'status' => 'rejected',
+            'rejected_by' => auth()->id(),
+            'rejected_at' => now(),
+            'rejection_reason' => $request->input('reason')
+        ]);
+        
+        // Créer une notification pour l'auteur du document
+        if ($document->user_id) {
+            \App\Models\Notification::create([
+                'user_id' => $document->user_id,
+                'content' => "Votre document '{$document->name}' a été rejeté. Raison: {$request->input('reason')}",
+                'read' => false,
+                'type' => 'document_rejected'
+            ]);
+        }
+        
+        return response()->json([
+            'success' => true,
+            'message' => 'Document rejeté avec succès'
+        ]);
+    }
+    
+    // Ancienne page supprimée (flux pending-approval retiré)
 } 

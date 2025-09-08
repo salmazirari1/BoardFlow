@@ -15,67 +15,115 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     
     <style>
+        body {
+            background-color: #0f0f23;
+            color: #ffffff;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
         .hero-gradient {
-            background: linear-gradient(135deg, #1e3a8a 0%, #3730a3 50%, #1e40af 100%);
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 25%, #16213e 50%, #0f3460 75%, #1e3a8a 100%);
+            position: relative;
+        }
+        .hero-gradient::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(ellipse at top, rgba(59, 130, 246, 0.1) 0%, transparent 50%),
+                        radial-gradient(ellipse at bottom right, rgba(147, 51, 234, 0.1) 0%, transparent 50%);
+            pointer-events: none;
         }
         .glass-card {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
         }
         .floating-animation {
-            animation: float 6s ease-in-out infinite;
+            animation: float 8s ease-in-out infinite;
         }
         @keyframes float {
-            0%, 100% { transform: translateY(0px); }
-            50% { transform: translateY(-15px); }
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            25% { transform: translateY(-10px) rotate(1deg); }
+            50% { transform: translateY(-20px) rotate(0deg); }
+            75% { transform: translateY(-10px) rotate(-1deg); }
         }
         .fade-in {
-            animation: fadeIn 0.8s ease-out;
+            animation: fadeIn 1s ease-out;
         }
         @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(20px); }
+            from { opacity: 0; transform: translateY(30px); }
             to { opacity: 1; transform: translateY(0); }
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6, #ec4899);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .grid-pattern {
+            background-image: 
+                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 20px 20px;
         }
         [x-cloak] {
             display: none !important;
         }
     </style>
 </head>
-<body class="font-sans antialiased bg-gray-50">
+<body class="font-sans antialiased">
     <!-- Navigation -->
-    <nav class="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
+    <nav class="bg-black/50 backdrop-blur-md border-b border-white/10 sticky top-0 z-50">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-16">
                 <!-- Logo -->
                 <div class="flex items-center space-x-4">
-                    <div class="w-10 h-10 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center">
-                        <span class="text-white font-bold text-lg">A</span>
-                    </div>
+                    <img src="/assets/logo2.png" alt="Logo BoardFlow" class="w-12 h-12">
                     <div>
-                        <h1 class="font-bold text-xl text-gray-900">ANEP</h1>
-                        <p class="text-xs text-gray-500">Gouvernance Documentaire</p>
+                        <h1 class="font-bold text-2xl text-white">BoardFlow</h1>
+                        <p class="text-sm text-gray-300">Gouvernance Documentaire ANEP</p>
                     </div>
                 </div>
                 
                 <!-- Desktop Menu -->
                 <div class="hidden md:flex items-center space-x-8">
-                    <a href="/" class="text-gray-700 hover:text-blue-600 transition-colors font-medium">Accueil</a>
-                    <a href="{{ route('solutions') }}" class="text-gray-700 hover:text-blue-600 transition-colors font-medium">Solutions</a>
-                    <a href="{{ route('about') }}" class="text-gray-700 hover:text-blue-600 transition-colors font-medium">À propos</a>
-                    <a href="{{ route('contact') }}" class="text-gray-700 hover:text-blue-600 transition-colors font-medium">Contact</a>
+                    <a href="/" class="text-gray-300 hover:text-white transition-colors font-medium">Accueil</a>
+                    <a href="/#features" class="text-gray-300 hover:text-white transition-colors font-medium">Solutions</a>
+                    <a href="/#faq" class="text-gray-300 hover:text-white transition-colors font-medium">FAQ</a>
                 </div>
             </div>
         </div>
     </nav>
 
-    <div class="min-h-screen hero-gradient relative" x-data="authenticationApp()">
-        <!-- Animated Background Elements -->
-        <div class="absolute inset-0 overflow-hidden">
-            <div class="absolute top-20 left-10 w-32 h-32 bg-blue-300 rounded-full mix-blend-overlay opacity-20 floating-animation"></div>
-            <div class="absolute top-40 right-20 w-48 h-48 bg-purple-300 rounded-full mix-blend-overlay opacity-15 floating-animation" style="animation-delay: -2s;"></div>
-            <div class="absolute bottom-20 left-1/3 w-40 h-40 bg-indigo-300 rounded-full mix-blend-overlay opacity-25 floating-animation" style="animation-delay: -4s;"></div>
+    <div class="min-h-screen hero-gradient grid-pattern relative" x-data="authenticationApp()">
+        <!-- Enhanced Background Elements -->
+        <div class="absolute inset-0">
+            <div class="absolute top-20 left-20 w-72 h-72 bg-blue-500/10 rounded-full blur-3xl floating-animation"></div>
+            <div class="absolute bottom-20 right-20 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl floating-animation" style="animation-delay: -3s;"></div>
+            <div class="absolute top-1/2 left-1/4 w-48 h-48 bg-cyan-500/5 rounded-full blur-2xl floating-animation" style="animation-delay: -1.5s;"></div>
+            <div class="absolute bottom-1/3 right-1/3 w-64 h-64 bg-pink-500/5 rounded-full blur-2xl floating-animation" style="animation-delay: -4.5s;"></div>
+        </div>
+        
+        <!-- Floating Icons -->
+        <div class="absolute inset-0 pointer-events-none">
+            <div class="absolute top-1/4 left-1/4 w-8 h-8 text-blue-400/20 floating-animation">
+                <svg fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                </svg>
+            </div>
+            <div class="absolute top-1/3 right-1/4 w-6 h-6 text-purple-400/20 floating-animation" style="animation-delay: -2s;">
+                <svg fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                </svg>
+            </div>
+            <div class="absolute bottom-1/4 left-1/3 w-10 h-10 text-green-400/20 floating-animation" style="animation-delay: -4s;">
+                <svg fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+                </svg>
+            </div>
         </div>
         
         <div class="relative z-10">
@@ -83,16 +131,20 @@
             <div class="py-20">
                 <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
                     <div class="fade-in">
-                        <div class="w-20 h-20 bg-white/10 rounded-3xl flex items-center justify-center mx-auto mb-8 floating-animation">
-                            <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                        <!-- Badge -->
+                        <div class="inline-flex items-center px-4 py-2 rounded-full bg-blue-500/10 border border-blue-400/20 text-blue-300 text-sm font-medium mb-8">
+                            <svg class="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"/>
                             </svg>
+                            Accès Sécurisé
                         </div>
-                        <h1 class="text-4xl md:text-5xl font-bold text-white mb-6">
-                            Connexion Sécurisée
+                        
+                        <h1 class="text-5xl md:text-6xl font-bold text-white mb-6">
+                            <span class="gradient-text">Connexion</span> Sécurisée
                         </h1>
-                        <p class="text-xl text-blue-100 mb-12 max-w-2xl mx-auto">
-                            Accédez à la plateforme de gouvernance documentaire ANEP avec vos identifiants sécurisés
+                        <p class="text-xl text-gray-300 mb-12 max-w-3xl mx-auto">
+                            Accédez à la plateforme de gouvernance documentaire ANEP avec vos identifiants sécurisés. 
+                            Votre sécurité est notre priorité.
                         </p>
                     </div>
                 </div>
@@ -701,63 +753,79 @@
         </div>
     </div>
 
-    <!-- Footer -->
-    <footer class="bg-gray-900 text-white py-16">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="grid md:grid-cols-4 gap-8">
-                <!-- ANEP Info -->
-                <div class="md:col-span-2">
+    <!-- Enhanced Footer -->
+    <footer class="bg-black py-16 border-t border-white/10 relative overflow-hidden">
+        <!-- Background Pattern -->
+        <div class="absolute inset-0 opacity-5">
+            <div class="absolute top-0 left-0 w-full h-full bg-[url('data:image/svg+xml,%3Csvg width="60" height="60" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"%3E%3Cg fill="none" fill-rule="evenodd"%3E%3Cg fill="%23ffffff" fill-opacity="0.1"%3E%3Ccircle cx="30" cy="30" r="1"/%3E%3C/g%3E%3C/g%3E%3C/svg%3E')]"></div>
+        </div>
+        
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <!-- Main Footer Content -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
+                <!-- Company Info -->
+                <div class="lg:col-span-2">
                     <div class="flex items-center space-x-4 mb-6">
-                        <div class="w-10 h-10 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center">
-                            <span class="text-white font-bold text-lg">A</span>
-                        </div>
+                        <img src="/assets/logo2.png" alt="Logo BoardFlow" class="w-12 h-12">
                         <div>
-                            <h3 class="font-bold text-xl">ANEP</h3>
-                            <p class="text-gray-400 text-sm">Agence Nationale des Equipements Publics</p>
+                            <span class="text-white font-bold text-2xl">BoardFlow</span>
+                            <p class="text-gray-400 text-sm">Gouvernance Documentaire</p>
                         </div>
                     </div>
-                    <p class="text-gray-400 mb-6 max-w-md">
-                        Plateforme complète de gestion documentaire pour les comités stratégiques. <br>
-                        Optimisez la gestion et la traçabilité de vos réunions et documents officiels.
+                    <p class="text-gray-400 mb-6 leading-relaxed max-w-md">
+                        Plateforme officielle de l'ANEP pour la gestion documentaire des comités stratégiques. 
+                        Sécurisée, intuitive et conforme aux standards de gouvernance.
                     </p>
                     <div class="flex space-x-4">
-                        <a href="https://www.anep.ma/" target="_blank" class="text-gray-400 hover:text-white transition-colors">Site officiel</a>
-                        <a href="https://www.linkedin.com/company/anep-maroc" target="_blank" class="text-gray-400 hover:text-white transition-colors">LinkedIn</a>
+                        <a href="https://www.linkedin.com/company/anep-maroc" target="_blank" class="w-10 h-10 bg-gray-800 rounded-lg flex items-center justify-center text-gray-400 hover:text-white hover:bg-blue-600 transition-colors">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
+                            </svg>
+                        </a>
                     </div>
                 </div>
-
-                <!-- Solutions -->
+                
+                <!-- Quick Links -->
                 <div>
-                    <h4 class="font-semibold text-lg mb-4">Solutions</h4>
-                    <ul class="space-y-2 text-gray-400">
-                        <li><a href="#" class="hover:text-white transition-colors">Gestion des Réunions</a></li>
-                        <li><a href="#" class="hover:text-white transition-colors">Gestion Documentaire</a></li>
-                        <li><a href="#" class="hover:text-white transition-colors">Suivi des Actions</a></li>
-                        <li><a href="#" class="hover:text-white transition-colors">Tableaux de Bord</a></li>
+                    <h3 class="text-white font-semibold text-lg mb-6">Liens Rapides</h3>
+                    <ul class="space-y-3">
+                        <li><a href="/#features" class="text-gray-400 hover:text-white transition-colors">Fonctionnalités</a></li>
+                        <li><a href="/#faq" class="text-gray-400 hover:text-white transition-colors">FAQ</a></li>
                     </ul>
                 </div>
-
-                <!-- Contact -->
+                
+                <!-- Contact Info -->
                 <div>
-                    <h4 class="font-semibold text-lg mb-4">Contact</h4>
-                    <ul class="space-y-2 text-gray-400 text-sm">
-                        <li>Adresse : Rue Bani Abid, Avenue Mohamed Ben Hassan Alouazzani, Hay Nahdda 2, Takaddoum – Rabat.</li>
-                        <li>Téléphone : +212 538 00 51 00</li>
-                        <li>Email : contact@anep.ma</li>
-                        <li>Fax : 05 37 75 14 20</li>
-                    </ul>
+                    <h3 class="text-white font-semibold text-lg mb-6">Contact</h3>
+                    <div class="space-y-3">
+                        <div class="flex items-center space-x-3 text-gray-400">
+                            <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                            </svg>
+                            <span class="text-sm">contact@anep.ma</span>
+                        </div>
+                        <div class="flex items-center space-x-3 text-gray-400">
+                            <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
+                            </svg>
+                            <span class="text-sm">+212 5XX-XXXXXX</span>
+                        </div>
+                        <div class="flex items-center space-x-3 text-gray-400">
+                            <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            </svg>
+                            <span class="text-sm">Rabat, Maroc</span>
+                        </div>
+                    </div>
                 </div>
             </div>
-
-            <div class="border-t border-gray-800 mt-12 pt-8">
-                <div class="flex flex-col md:flex-row justify-between items-center">
-                    <p class="text-gray-400 text-sm">
-                        © 2025 ANEP. Tous droits réservés.
-                    </p>
-                    <div class="flex space-x-6 mt-4 md:mt-0">
-                        <a href="#" class="text-gray-400 hover:text-white text-sm transition-colors">Mentions légales</a>
-                        <a href="#" class="text-gray-400 hover:text-white text-sm transition-colors">Politique de confidentialité</a>
-                        <a href="#" class="text-gray-400 hover:text-white text-sm transition-colors">Conditions d'utilisation</a>
+            
+            <!-- Bottom Footer -->
+            <div class="border-t border-gray-800 pt-8">
+                <div class="flex flex-col md:flex-row items-center justify-between">
+                    <div class="text-gray-500 text-sm mb-4 md:mb-0">
+                        © 2025 BoardFlow - ANEP. Tous droits réservés.
                     </div>
                 </div>
             </div>

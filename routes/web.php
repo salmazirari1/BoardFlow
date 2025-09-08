@@ -238,6 +238,8 @@ Route::patch('/meetings/{meeting}/documents/{document}/status', [MeetingDocument
     Route::get('/documents/{document}/edit', [DocumentController::class, 'edit'])->name('documents.edit');
     Route::put('/documents/{document}', [DocumentController::class, 'update'])->name('documents.update');
     Route::post('/documents/{document}/share', [DocumentController::class, 'share'])->name('documents.share');
+    Route::post('/documents/{document}/approve', [DocumentController::class, 'approve'])->name('documents.approve');
+    Route::post('/documents/{document}/reject', [DocumentController::class, 'reject'])->name('documents.reject');
     // Action Items routes
     Route::resource('action-items', ActionItemController::class);
 Route::post('/action-items/{actionItem}/update-status', [ActionItemController::class, 'updateStatus'])->name('action-items.update-status');

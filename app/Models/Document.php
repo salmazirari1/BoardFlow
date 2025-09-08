@@ -12,12 +12,15 @@ class Document extends Model
     protected $fillable = [
         'name', 'title', 'type', 'path', 'folder_id', 'committee_id',
         'size', 'status', 'version', 'author', 'description', 'tags',
-        'user_id', 'last_action'
+        'user_id', 'last_action', 'approved_by', 'approved_at', 'approval_comment',
+        'rejected_by', 'rejected_at', 'rejection_reason'
     ];
 
     protected $casts = [
         'tags' => 'array',
         'size' => 'integer',
+        'approved_at' => 'datetime',
+        'rejected_at' => 'datetime',
     ];
 
     public function folder(): BelongsTo
@@ -33,5 +36,15 @@ class Document extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function rejector(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'rejected_by');
     }
 }

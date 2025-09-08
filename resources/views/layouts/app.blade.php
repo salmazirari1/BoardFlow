@@ -75,10 +75,8 @@
                     </svg>
                 </button>
                 <div class="flex items-center space-x-2">
-                    <div class="w-8 h-8 bg-[#1E3A8A] rounded-lg flex items-center justify-center">
-                        <span class="text-white font-semibold text-sm">A</span>
-                    </div>
-                    <span class="font-semibold text-[#1E293B]">ANEP</span>
+                    <img src="/assets/logo2.png" alt="Logo BoardFlow" class="w-8 h-8">
+                    <span class="font-semibold text-[#1E293B]">BoardFlow</span>
                 </div>
                 <div class="relative">
                     <button class="text-[#1E293B] hover:text-[#1E293B] relative">
@@ -118,12 +116,10 @@
                     <!-- Logo Section -->
                     <div class="flex items-center justify-between p-6 border-b border-[#E2E8F0]">
                         <div class="flex items-center space-x-3">
-                            <div class="w-10 h-10 bg-[#1E3A8A] rounded-xl flex items-center justify-center">
-                                <span class="text-white font-bold text-lg">A</span>
-                            </div>
+                            <img src="/assets/logo2.png" alt="Logo BoardFlow" class="w-10 h-10">
                             <div x-show="!isCollapsed">
-                                <h1 class="font-semibold text-lg text-[#1E293B]">ANEP</h1>
-                                <p class="text-xs text-[#64748B]">Governance Platform</p>
+                                <h1 class="font-semibold text-lg text-[#1E293B]">BoardFlow</h1>
+                                <p class="text-xs text-[#64748B]">Gouvernance Documentaire</p>
                             </div>
                         </div>
                         <button @click="toggleCollapse()" 
@@ -135,22 +131,6 @@
                         </button>
                     </div>
 
-                    <!-- Committee Selector -->
-                    <div x-show="!isCollapsed" class="p-4 border-b border-[#E2E8F0]">
-                        <div class="relative">
-                            <select x-model="selectedCommittee" 
-                                    @change="selectCommittee($event.target.value)"
-                                    class="w-full bg-[#F1F5F9] border border-[#E2E8F0] rounded-lg px-3 py-2 text-sm text-[#1E293B] focus:outline-none focus:ring-2 focus:ring-[#0EA5E9] appearance-none">
-                                <option value="audit">Comité d'Audit</option>
-                                <option value="governance">Comité de Gouvernance</option>
-                                <option value="strategic">Comité des Orientations Stratégiques</option>
-                                <option value="board">Conseil d'Administration</option>
-                            </select>
-                            <svg class="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-[#64748B] pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-                            </svg>
-                        </div>
-                    </div>
 
                     <!-- Navigation Items -->
                     <nav class="flex-1 p-4 space-y-2">
@@ -291,7 +271,6 @@
         return {
             isCollapsed: false,
             mobileSidebarOpen: false,
-            selectedCommittee: 'audit',
             navigationItems: [
                 {
                     label: 'Tableau de Bord',
@@ -334,27 +313,6 @@
                 console.log('Ouvrir notifications');
             },
             
-            selectCommittee(committee) {
-                this.selectedCommittee = committee;
-                // Appel AJAX pour changer de comité
-                fetch('{{ route("committee.select") }}', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                    },
-                    body: JSON.stringify({ committee_id: committee })
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        console.log('Comité sélectionné:', committee);
-                    }
-                })
-                .catch(error => {
-                    console.error('Erreur:', error);
-                });
-            },
             
             isActive(path) {
                 if (path === '/committee-workspaces') {

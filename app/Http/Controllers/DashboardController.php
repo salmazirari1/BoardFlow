@@ -125,6 +125,20 @@ class DashboardController extends Controller
                 ];
             });
 
+        // Comptage des documents en attente d'approbation
+        $pendingDocumentsCount = Document::where('status', 'pending_approval')->count();
+        
+        // Comptage des actions en retard
+        $overdueActionsCount = ActionItem::where('assigned_to', $user->id)
+            ->where('status', '!=', 'terminé')
+            ->where('due_date', '<', Carbon::now())
+            ->count();
+        
+        // Comptage des réunions à venir (cette semaine)
+        $upcomingMeetingsCount = Meeting::where('date', '>=', Carbon::now())
+            ->where('date', '<=', Carbon::now()->addWeek())
+            ->count();
+
         // Données du header
         $headerData = [
             'committees' => $committees->toArray(),
@@ -136,7 +150,7 @@ class DashboardController extends Controller
             ]
         ];
 
-        return view('dashboard', compact('headerData', 'committees', 'actions', 'documents', 'meetings'));
+        return view('dashboard', compact('headerData', 'committees', 'actions', 'documents', 'meetings', 'pendingDocumentsCount', 'overdueActionsCount', 'upcomingMeetingsCount'));
     }
 
     private function getCommitteeIcon($type)

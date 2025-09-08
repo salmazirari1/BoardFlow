@@ -183,6 +183,41 @@ function formatDate($dateString) {
                                 class="w-80 pl-10 pr-4 py-2 bg-muted border border-border rounded-lg text-sm font-body text-text-primary placeholder-text-secondary focus:outline-none focus:ring-2 focus:ring-ring"
                             />
                         </div>
+                        
+                        <!-- Status Filters -->
+                        <div class="flex items-center space-x-2">
+                            <button 
+                                @click="statusFilter = 'all'"
+                                :class="statusFilter === 'all' ? 'bg-primary text-primary-foreground' : 'bg-muted text-text-secondary hover:bg-muted/80'"
+                                class="px-3 py-2 rounded-lg text-sm font-caption transition-smooth"
+                            >
+                                Tous
+                            </button>
+                            <button 
+                                @click="statusFilter = 'review'"
+                                :class="statusFilter === 'review' ? 'bg-blue-100 text-blue-800' : 'bg-muted text-text-secondary hover:bg-muted/80'"
+                                class="px-3 py-2 rounded-lg text-sm font-caption transition-smooth flex items-center"
+                            >
+                                <div class="w-2 h-2 bg-blue-500 rounded-full mr-2"></div>
+                                En révision
+                            </button>
+                            <button 
+                                @click="statusFilter = 'approved'"
+                                :class="statusFilter === 'approved' ? 'bg-green-100 text-green-800' : 'bg-muted text-text-secondary hover:bg-muted/80'"
+                                class="px-3 py-2 rounded-lg text-sm font-caption transition-smooth flex items-center"
+                            >
+                                <div class="w-2 h-2 bg-green-500 rounded-full mr-2"></div>
+                                Approuvés
+                            </button>
+                            <button 
+                                @click="statusFilter = 'rejected'"
+                                :class="statusFilter === 'rejected' ? 'bg-orange-100 text-orange-800' : 'bg-muted text-text-secondary hover:bg-muted/80'"
+                                class="px-3 py-2 rounded-lg text-sm font-caption transition-smooth flex items-center"
+                            >
+                                <div class="w-2 h-2 bg-orange-500 rounded-full mr-2"></div>
+                                Rejetés
+                            </button>
+                        </div>
                     </div>
                     <div class="flex items-center space-x-2">
                         <!-- Sort -->
@@ -208,6 +243,51 @@ function formatDate($dateString) {
 
             <!-- Document Grid -->
             <div class="flex-1 overflow-y-auto p-6">
+                <!-- Bulk Actions Toolbar -->
+                <div x-show="selectedDocuments.length > 0" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-50">
+                    <div class="bg-white border border-gray-200 rounded-lg shadow-lg p-4 min-w-96">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center">
+                                    <span class="text-white font-medium text-sm" x-text="selectedDocuments.length"></span>
+                                </div>
+                                <div>
+                                    <p class="font-medium text-sm text-gray-900" x-text="selectedDocuments.length + ' document(s) sélectionné(s)'"></p>
+                                    <p class="text-xs text-gray-500">Actions en lot disponibles</p>
+                                </div>
+                            </div>
+                            
+                            <button @click="selectedDocuments = []" class="text-gray-400 hover:text-gray-600">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <!-- Quick Actions -->
+                        <div class="flex items-center space-x-2 mb-4">
+                            <button @click="bulkApprove()" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors flex items-center text-sm">
+                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                Approuver
+                            </button>
+                            <button @click="bulkReject()" class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors flex items-center text-sm">
+                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                </svg>
+                                Rejeter
+                            </button>
+                            <button @click="bulkDownload()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center text-sm">
+                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                                Télécharger
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Grid View -->
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                     <template x-for="document in filteredDocuments" :key="document.id">
@@ -245,9 +325,25 @@ function formatDate($dateString) {
                                 </div>
                             </div>
                             
-                            <div class="flex items-center justify-between">
-                                <span class="px-2 py-1 rounded text-xs font-caption" :class="getStatusColor(document.status)" x-text="document.status"></span>
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="px-2 py-1 rounded text-xs font-caption" :class="getStatusColor(document.status)" x-text="getStatusLabel(document.status)"></span>
                                 <span class="text-xs font-data text-text-secondary" x-text="formatDate(document.uploadDate)"></span>
+                            </div>
+                            
+                            <!-- Approval Actions for Pending Documents -->
+                            <div x-show="document.status === 'pending_approval'" class="flex items-center space-x-2 pt-2 border-t border-border">
+                                <button @click.stop="approveDocument(document.id)" class="flex-1 bg-green-600 text-white px-3 py-2 rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center text-xs">
+                                    <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                    </svg>
+                                    Approuver
+                                </button>
+                                <button @click.stop="rejectDocument(document.id)" class="flex-1 bg-red-600 text-white px-3 py-2 rounded-lg hover:bg-red-700 transition-colors flex items-center justify-center text-xs">
+                                    <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                    </svg>
+                                    Rejeter
+                                </button>
                             </div>
                         </div>
                     </template>
@@ -744,6 +840,7 @@ function documentManager() {
         selectedFolder: null,
         expandedCommittees: [],
         search: '',
+        statusFilter: 'all',
         view: 'grid',
         sortBy: 'name',
         sortOrder: 'asc',
@@ -802,6 +899,9 @@ function documentManager() {
             }
             if (this.selectedFolder) {
                 filtered = filtered.filter(doc => doc.folder == this.selectedFolder);
+            }
+            if (this.statusFilter !== 'all') {
+                filtered = filtered.filter(doc => doc.status === this.statusFilter);
             }
             filtered = filtered.slice().sort((a, b) => {
                 let aValue = a[this.sortBy];
@@ -877,7 +977,9 @@ function documentManager() {
             const colors = {
                 'draft': 'bg-yellow-100 text-yellow-800',
                 'review': 'bg-blue-100 text-blue-800',
+                'pending_approval': 'bg-red-100 text-red-800',
                 'approved': 'bg-green-100 text-green-800',
+                'rejected': 'bg-orange-100 text-orange-800',
                 'archived': 'bg-gray-100 text-gray-800'
             };
             return colors[status] || 'bg-gray-100 text-gray-800';
@@ -887,7 +989,9 @@ function documentManager() {
             const labels = {
                 'draft': 'Brouillon',
                 'review': 'En révision',
+                'pending_approval': 'En attente',
                 'approved': 'Approuvé',
+                'rejected': 'Rejeté',
                 'archived': 'Archivé'
             };
             return labels[status] || status;
@@ -946,6 +1050,150 @@ function documentManager() {
                     this.selectedDocuments = [];
                 }
             }
+        },
+        
+        // Fonctions d'approbation des documents
+        approveDocument(docId) {
+            const comment = prompt('Commentaire d\'approbation (optionnel):');
+            
+            fetch(`/documents/${docId}/approve`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                },
+                body: JSON.stringify({ comment: comment })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    this.updateDocumentStatus(docId, 'approved');
+                    this.showNotification('Document approuvé avec succès', 'success');
+                } else {
+                    this.showNotification('Erreur lors de l\'approbation', 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Erreur:', error);
+                this.showNotification('Erreur lors de l\'approbation', 'error');
+            });
+        },
+        
+        rejectDocument(docId) {
+            const reason = prompt('Raison du rejet (obligatoire):');
+            if (!reason || reason.trim() === '') {
+                this.showNotification('La raison du rejet est obligatoire', 'error');
+                return;
+            }
+            
+            fetch(`/documents/${docId}/reject`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                },
+                body: JSON.stringify({ reason: reason })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    this.updateDocumentStatus(docId, 'rejected');
+                    this.showNotification('Document rejeté avec succès', 'success');
+                } else {
+                    this.showNotification('Erreur lors du rejet', 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Erreur:', error);
+                this.showNotification('Erreur lors du rejet', 'error');
+            });
+        },
+        
+        bulkApprove() {
+            if (this.selectedDocuments.length === 0) return;
+            
+            const comment = prompt(`Commentaire d'approbation pour ${this.selectedDocuments.length} document(s) (optionnel):`);
+            
+            Promise.all(this.selectedDocuments.map(docId => 
+                fetch(`/documents/${docId}/approve`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                    },
+                    body: JSON.stringify({ comment: comment })
+                })
+            ))
+            .then(responses => Promise.all(responses.map(r => r.json())))
+            .then(results => {
+                const successCount = results.filter(r => r.success).length;
+                this.selectedDocuments.forEach(docId => {
+                    this.updateDocumentStatus(docId, 'approved');
+                });
+                this.selectedDocuments = [];
+                this.showNotification(`${successCount} document(s) approuvé(s) avec succès`, 'success');
+            })
+            .catch(error => {
+                console.error('Erreur:', error);
+                this.showNotification('Erreur lors de l\'approbation en lot', 'error');
+            });
+        },
+        
+        bulkReject() {
+            if (this.selectedDocuments.length === 0) return;
+            
+            const reason = prompt(`Raison du rejet pour ${this.selectedDocuments.length} document(s) (obligatoire):`);
+            if (!reason || reason.trim() === '') {
+                this.showNotification('La raison du rejet est obligatoire', 'error');
+                return;
+            }
+            
+            Promise.all(this.selectedDocuments.map(docId => 
+                fetch(`/documents/${docId}/reject`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                    },
+                    body: JSON.stringify({ reason: reason })
+                })
+            ))
+            .then(responses => Promise.all(responses.map(r => r.json())))
+            .then(results => {
+                const successCount = results.filter(r => r.success).length;
+                this.selectedDocuments.forEach(docId => {
+                    this.updateDocumentStatus(docId, 'rejected');
+                });
+                this.selectedDocuments = [];
+                this.showNotification(`${successCount} document(s) rejeté(s) avec succès`, 'success');
+            })
+            .catch(error => {
+                console.error('Erreur:', error);
+                this.showNotification('Erreur lors du rejet en lot', 'error');
+            });
+        },
+        
+        updateDocumentStatus(docId, newStatus) {
+            const docIndex = this.documents.findIndex(doc => doc.id === docId);
+            if (docIndex !== -1) {
+                this.documents[docIndex].status = newStatus;
+            }
+        },
+        
+        showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 p-4 rounded-lg shadow-lg z-50 ${
+                type === 'success' ? 'bg-green-500 text-white' : 
+                type === 'error' ? 'bg-red-500 text-white' : 
+                'bg-blue-500 text-white'
+            }`;
+            notification.textContent = message;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
         },
         
         formatFileSize(bytes) {
