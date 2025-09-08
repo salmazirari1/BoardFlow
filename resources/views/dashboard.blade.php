@@ -754,7 +754,7 @@
                         <template x-for="document in filteredDocuments" :key="document.id">
                             <div 
                                 class="p-4 rounded-lg border transition-all duration-200"
-                                :class="document.status === 'pending_approval' 
+                                :class="(document.status === 'pending_approval' || document.status === 'pending-approval') 
                                     ? 'border-amber-200 bg-amber-50' 
                                     : 'border-slate-200 hover:border-blue-800/50'"
                             >
@@ -785,7 +785,7 @@
                                                 </div>
                                             </div>
                                             
-                                            <template x-if="document.status === 'pending_approval'">
+                                            <template x-if="document.status === 'pending_approval' || document.status === 'pending-approval'">
                                                 <div class="flex items-center space-x-1 ml-2">
                                                     <button
                                                         @click="approveDocument(document.id)"
@@ -1591,61 +1591,11 @@ function changeUserRole(roleId) {
 function committeeActivity() {
     return {
         selectedCommittee: window.selectedCommittee || 'audit',
-        committees: [
-            {
-                id: 'audit',
-                name: 'Comité d\'Audit',
-                description: 'Contrôle et supervision financière',
-                status: 'active',
-                statusLabel: 'Actif',
-                iconPath: 'M12 2l7 4v6c0 5-3.5 9.74-7 10-3.5-.26-7-5-7-10V6z',
-                meetings: { upcoming: 2, total: 12 },
-                actions: { pending: 5, completed: 18 },
-                documents: { pending: 3, total: 45 },
-                lastActivity: 'Il y a 2 heures'
-            },
-            {
-                id: 'governance',
-                name: 'Comité de Gouvernance',
-                description: 'Politiques et procédures',
-                status: 'active',
-                statusLabel: 'Actif',
-                iconPath: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16z',
-                meetings: { upcoming: 1, total: 8 },
-                actions: { pending: 3, completed: 22 },
-                documents: { pending: 1, total: 38 },
-                lastActivity: 'Il y a 4 heures'
-            },
-            {
-                id: 'strategic',
-                name: 'Comité des Orientations Stratégiques',
-                description: 'Vision et stratégie long terme',
-                status: 'pending',
-                statusLabel: 'En attente',
-                iconPath: 'M12 2v20M2 12h20',
-                meetings: { upcoming: 3, total: 6 },
-                actions: { pending: 8, completed: 15 },
-                documents: { pending: 5, total: 28 },
-                lastActivity: 'Il y a 1 jour'
-            },
-            {
-                id: 'board',
-                name: 'Conseil d\'Administration',
-                description: 'Direction exécutive',
-                status: 'active',
-                statusLabel: 'Actif',
-                iconPath: 'M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z',
-                meetings: { upcoming: 1, total: 4 },
-                actions: { pending: 2, completed: 25 },
-                documents: { pending: 2, total: 52 },
-                lastActivity: 'Il y a 30 minutes'
-            }
-        ],
+        committees: @json($committees),
         selectCommittee(committeeId) {
             this.selectedCommittee = committeeId;
             window.selectedCommittee = committeeId;
             console.log('Committee selected:', committeeId);
-            
             // Appel AJAX pour sélectionner le comité côté serveur
             fetch('{{ route("committee.select") }}', {
                 method: 'POST',
@@ -1684,44 +1634,7 @@ function personalActions() {
             { key: 'urgent', label: 'Urgent' },
             { key: 'pending', label: 'En attente' }
         ],
-        actions: [
-            {
-                id: 1,
-                title: 'Révision du rapport d\'audit Q4 2024',
-                description: 'Examiner les conclusions et recommandations du rapport trimestriel',
-                committee: 'Audit',
-                assignee: 'Marie Dubois',
-                priority: 'high',
-                status: 'pending',
-                statusLabel: 'En attente',
-                deadline: '2025-07-22T17:00:00Z',
-                progress: 25
-            },
-            {
-                id: 2,
-                title: 'Approbation budget formation 2025',
-                description: 'Valider l\'allocation budgétaire pour les programmes de formation',
-                committee: 'Gouvernance',
-                assignee: 'Marie Dubois',
-                priority: 'medium',
-                status: 'in-progress',
-                statusLabel: 'En cours',
-                deadline: '2025-07-25T12:00:00Z',
-                progress: 60
-            },
-            {
-                id: 3,
-                title: 'Mise à jour politique sécurité',
-                description: 'Réviser les procédures de sécurité informatique',
-                committee: 'Conseil',
-                assignee: 'Marie Dubois',
-                priority: 'high',
-                status: 'overdue',
-                statusLabel: 'En retard',
-                deadline: '2025-07-18T15:00:00Z',
-                progress: 10
-            }
-        ],
+        actions: @json($actions),
         get filteredActions() {
             if (this.activeFilter === 'urgent') {
                 return this.actions.filter(item => item.priority === 'high' || item.status === 'overdue');
@@ -1773,17 +1686,10 @@ function personalActions() {
             }
         },
         markCompleted(itemId) {
-            const item = this.actions.find(a => a.id === itemId);
-            if (item) {
-                item.status = 'completed';
-                item.statusLabel = 'Terminé';
-                item.progress = 100;
-            }
             console.log('Action marked as completed:', itemId);
         },
         viewAll() {
-            console.log('Navigate to action items page');
-            // Redirection vers la page des actions
+            window.location.href = '{{ route('action-items.index') }}';
         }
     };
 }
@@ -1796,171 +1702,42 @@ function documentActivity() {
             { key: 'pending', label: 'À approuver' },
             { key: 'recent', label: '24h' }
         ],
-        documents: [
-            {
-                id: 1,
-                title: 'Rapport d\'audit financier Q4 2024',
-                committee: 'Audit',
-                author: 'Jean Martin',
-                status: 'pending_approval',
-                lastAction: 'uploaded',
-                actionLabel: 'Téléchargé par Jean Martin',
-                timestamp: '2025-07-20T19:30:00Z',
-                size: '2.4 MB',
-                tags: ['audit', 'financier', 'Q4', 'rapport']
-            },
-            {
-                id: 2,
-                title: 'Procès-verbal réunion gouvernance - 15 juillet',
-                committee: 'Gouvernance',
-                author: 'Sophie Laurent',
-                status: 'approved',
-                lastAction: 'approved',
-                actionLabel: 'Approuvé par Marie Dubois',
-                timestamp: '2025-07-20T16:45:00Z',
-                size: '1.8 MB',
-                tags: ['pv', 'gouvernance', 'juillet']
-            }
-        ],
+        documents: @json($documents),
         get filteredDocuments() {
             if (this.activeDocFilter === 'pending') {
-                return this.documents.filter(doc => doc.status === 'pending_approval');
+                return this.documents.filter(doc => ['review','pending_approval','pending-approval'].includes(doc.status));
             }
             if (this.activeDocFilter === 'recent') {
-                return this.documents.filter(doc => new Date() - new Date(doc.timestamp) < 24 * 60 * 60 * 1000);
+                return this.documents.filter(doc => new Date() - new Date(doc.created_at || doc.uploadDate) < 24 * 60 * 60 * 1000);
             }
             return this.documents;
         },
         getDocFilteredCount(filter) {
             if (filter === 'pending') {
-                return this.documents.filter(doc => doc.status === 'pending_approval').length;
+                return this.documents.filter(doc => ['review','pending_approval','pending-approval'].includes(doc.status)).length;
             }
             if (filter === 'recent') {
-                return this.documents.filter(doc => new Date() - new Date(doc.timestamp) < 24 * 60 * 60 * 1000).length;
+                return this.documents.filter(doc => new Date() - new Date(doc.created_at || doc.uploadDate) < 24 * 60 * 60 * 1000).length;
             }
             return this.documents.length;
         },
-        formatTimestamp(timestamp) {
-            const date = new Date(timestamp);
+        formatTimestamp(ts) {
+            const raw = ts || (this.created_at || this.uploadDate);
+            const date = new Date(raw);
             const now = new Date();
-            const diffInMinutes = Math.floor((now - date) / (1000 * 60));
-            
-            if (diffInMinutes < 60) {
-                return `Il y a ${diffInMinutes} min`;
-            } else if (diffInMinutes < 1440) {
-                return `Il y a ${Math.floor(diffInMinutes / 60)}h`;
-            } else {
-                return date.toLocaleDateString('fr-FR', { 
-                    day: 'numeric', 
-                    month: 'short',
-                    hour: '2-digit',
-                    minute: '2-digit'
-                });
-            }
-        },
-        getActionColor(action) {
-            const colors = {
-                uploaded: 'text-sky-500',
-                updated: 'text-amber-600',
-                approved: 'text-emerald-600',
-                reviewed: 'text-slate-500',
-                shared: 'text-blue-800',
-                downloaded: 'text-slate-500'
-            };
-            return colors[action] || 'text-slate-500';
+            const diff = Math.floor((now - date) / 60000);
+            if (diff < 60) return `Il y a ${diff} min`;
+            if (diff < 1440) return `Il y a ${Math.floor(diff/60)}h`;
+            return date.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
         },
         approveDocument(docId) {
-            console.log('Document approved:', docId);
-            
-            // Demander un commentaire optionnel
-            const comment = prompt('Commentaire d\'approbation (optionnel):');
-            
-            fetch(`/documents/${docId}/approve`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                },
-                body: JSON.stringify({ comment: comment })
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    // Mettre à jour l'interface
-                    this.updateDocumentStatus(docId, 'approved');
-                    this.showNotification('Document approuvé avec succès', 'success');
-                } else {
-                    this.showNotification('Erreur lors de l\'approbation', 'error');
-                }
-            })
-            .catch(error => {
-                console.error('Erreur:', error);
-                this.showNotification('Erreur lors de l\'approbation', 'error');
-            });
+            window.location.href = '{{ route('documents.index') }}';
         },
-        
         rejectDocument(docId) {
-            console.log('Document rejected:', docId);
-            
-            // Demander une raison obligatoire
-            const reason = prompt('Raison du rejet (obligatoire):');
-            if (!reason || reason.trim() === '') {
-                this.showNotification('La raison du rejet est obligatoire', 'error');
-                return;
-            }
-            
-            fetch(`/documents/${docId}/reject`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                },
-                body: JSON.stringify({ reason: reason })
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    // Mettre à jour l'interface
-                    this.updateDocumentStatus(docId, 'rejected');
-                    this.showNotification('Document rejeté avec succès', 'success');
-                } else {
-                    this.showNotification('Erreur lors du rejet', 'error');
-                }
-            })
-            .catch(error => {
-                console.error('Erreur:', error);
-                this.showNotification('Erreur lors du rejet', 'error');
-            });
-        },
-        
-        updateDocumentStatus(docId, newStatus) {
-            // Mettre à jour le statut dans la liste des documents
-            const docIndex = this.documents.findIndex(doc => doc.id === docId);
-            if (docIndex !== -1) {
-                this.documents[docIndex].status = newStatus;
-            }
-        },
-        
-        showNotification(message, type = 'info') {
-            // Créer une notification temporaire
-            const notification = document.createElement('div');
-            notification.className = `fixed top-4 right-4 p-4 rounded-lg shadow-lg z-50 ${
-                type === 'success' ? 'bg-green-500 text-white' : 
-                type === 'error' ? 'bg-red-500 text-white' : 
-                'bg-blue-500 text-white'
-            }`;
-            notification.textContent = message;
-            
-            document.body.appendChild(notification);
-            
-            // Supprimer après 3 secondes
-            setTimeout(() => {
-                notification.remove();
-            }, 3000);
+            window.location.href = '{{ route('documents.index') }}';
         },
         viewAllDocuments() {
-            console.log('Navigate to documents page');
-            // Redirection vers la page des documents
+            window.location.href = '{{ route('documents.index') }}';
         }
     };
 }
@@ -2065,8 +1842,7 @@ function meetingsCalendar() {
             // Lancer la réunion
         },
         openFullCalendar() {
-            console.log('Navigate to calendar page');
-            // Redirection vers le calendrier complet
+            window.location.href = '{{ route('meetings.index') }}';
         }
     };
 }
@@ -2099,14 +1875,6 @@ function quickActionToolbar() {
                 color: 'text-sky-500', // accent color
                 shortcut: 'Ctrl+N',
                 count: null
-            },
-            {
-                id: 'overdue-actions',
-                label: 'Actions en Retard',
-                icon: 'AlertTriangle',
-                color: 'text-red-600', // red color for overdue
-                shortcut: 'Ctrl+O',
-                count: {{ $overdueActionsCount ?? 0 }}
             },
             {
                 id: 'export-report',
@@ -2170,7 +1938,7 @@ function quickActionToolbar() {
             console.log('Quick action triggered:', actionId);
             switch (actionId) {
                 case 'approve-documents':
-                    window.location.href = '{{ route('documents.pending-approval') }}';
+                    window.location.href = '{{ route('documents.index') }}';
                     break;
                 case 'schedule-meeting':
                     window.location.href = '{{ route('meetings.create') }}';

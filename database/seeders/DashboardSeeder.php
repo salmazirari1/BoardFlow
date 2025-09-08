@@ -105,7 +105,7 @@ class DashboardSeeder extends Seeder
                 'type' => 'report',
                 'path' => 'documents/rapport_audit_q4_2024.pdf',
                 'committee_id' => Committee::where('type', 'audit')->first()->id,
-                'status' => 'pending_approval',
+                'status' => 'review',
                 'size' => 2500000,
                 'tags' => json_encode(['audit', 'financier', 'Q4', 'rapport'])
             ],

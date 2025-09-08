@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use App\Models\Committee;
 use App\Models\ActionItem;
 use App\Models\Document;
@@ -24,6 +25,17 @@ class DashboardController extends Controller
             }])
             ->get()
             ->map(function($committee) {
+                // Compter les documents en attente d'approbation (avec fichier réel)
+                $pendingDocs = Document::where('committee_id', $committee->id)
+                    ->whereIn('status', ['review','pending_approval','pending-approval'])
+                    ->get()
+                    ->filter(function ($doc) {
+                        return $doc->path && Storage::disk('public')->exists($doc->path);
+                    })
+                    ->count();
+
+                $status = $pendingDocs > 0 ? 'pending' : 'active';
+                $statusLabel = $pendingDocs > 0 ? 'En attente' : 'Actif';
                 return [
                     'id' => $committee->id,
                     'value' => $committee->type,
@@ -35,11 +47,12 @@ class DashboardController extends Controller
                     'color' => $this->getCommitteeColor($committee->type),
                     'bg_color' => $this->getCommitteeBgColor($committee->type),
                     'iconPath' => $this->getCommitteeIconPath($committee->type),
-                    'status' => 'active',
-                    'statusLabel' => 'Actif',
+                    'status' => $status,
+                    'statusLabel' => $statusLabel,
                     'meetings_count' => $committee->meetings_count,
                     'documents_count' => $committee->documents_count,
                     'actions_count' => $committee->actionItems->count(),
+                    'pending_documents' => $pendingDocs,
                     'lastActivity' => $this->getLastActivity($committee)
                 ];
             });
@@ -125,8 +138,13 @@ class DashboardController extends Controller
                 ];
             });
 
-        // Comptage des documents en attente d'approbation
-        $pendingDocumentsCount = Document::where('status', 'pending_approval')->count();
+        // Comptage des documents en attente d'approbation (uniquement ceux dont le fichier existe)
+        $pendingDocumentsCount = Document::whereIn('status', ['review','pending_approval','pending-approval'])
+            ->get()
+            ->filter(function ($doc) {
+                return $doc->path && Storage::disk('public')->exists($doc->path);
+            })
+            ->count();
         
         // Comptage des actions en retard
         $overdueActionsCount = ActionItem::where('assigned_to', $user->id)
@@ -199,19 +217,28 @@ class DashboardController extends Controller
 
     private function getLastActivity($committee)
     {
-        $lastMeeting = $committee->meetings()->latest()->first();
-        $lastDocument = $committee->documents()->latest()->first();
-        
-        if ($lastMeeting && $lastDocument) {
-            return $lastMeeting->created_at->gt($lastDocument->created_at) 
-                ? $lastMeeting->created_at->diffForHumans()
-                : $lastDocument->created_at->diffForHumans();
-        } elseif ($lastMeeting) {
-            return $lastMeeting->created_at->diffForHumans();
-        } elseif ($lastDocument) {
-            return $lastDocument->created_at->diffForHumans();
+        // Utiliser updated_at et ignorer les documents sans fichier physique
+        $lastMeeting = $committee->meetings()->orderByDesc('updated_at')->first();
+        $lastDocQuery = $committee->documents()->orderByDesc('updated_at')->get();
+        $lastDocument = $lastDocQuery->first(function ($doc) {
+            return $doc->path && Storage::disk('public')->exists($doc->path);
+        });
+
+        $lastMeetingTime = $lastMeeting ? $lastMeeting->updated_at : null;
+        $lastDocumentTime = $lastDocument ? $lastDocument->updated_at : null;
+
+        if ($lastMeetingTime && $lastDocumentTime) {
+            return $lastMeetingTime->gt($lastDocumentTime)
+                ? $lastMeetingTime->diffForHumans()
+                : $lastDocumentTime->diffForHumans();
         }
-        
+        if ($lastMeetingTime) {
+            return $lastMeetingTime->diffForHumans();
+        }
+        if ($lastDocumentTime) {
+            return $lastDocumentTime->diffForHumans();
+        }
+
         return 'Aucune activité récente';
     }
 

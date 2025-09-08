@@ -330,21 +330,7 @@ function formatDate($dateString) {
                                 <span class="text-xs font-data text-text-secondary" x-text="formatDate(document.uploadDate)"></span>
                             </div>
                             
-                            <!-- Approval Actions for Pending Documents -->
-                            <div x-show="document.status === 'pending_approval'" class="flex items-center space-x-2 pt-2 border-t border-border">
-                                <button @click.stop="approveDocument(document.id)" class="flex-1 bg-green-600 text-white px-3 py-2 rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center text-xs">
-                                    <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                                    </svg>
-                                    Approuver
-                                </button>
-                                <button @click.stop="rejectDocument(document.id)" class="flex-1 bg-red-600 text-white px-3 py-2 rounded-lg hover:bg-red-700 transition-colors flex items-center justify-center text-xs">
-                                    <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                                    </svg>
-                                    Rejeter
-                                </button>
-                            </div>
+                            <!-- Per-item approval actions removed (legacy pending_approval flow) -->
                         </div>
                     </template>
                 </div>
@@ -830,11 +816,20 @@ function formatDate(dateString) {
     });
 }
 
+function apiUrl(path) {
+    try {
+        return new URL(path, window.location.origin);
+    } catch (e) {
+        return path;
+    }
+}
+
 function documentManager() {
     return {
         loading: true,
         committees: [],
-        documents: @json($documents),
+        documents: {!! json_encode($documents, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES) !!},
+        searchFolder: '',
         selectedDocuments: [],
         selectedCommittee: null,
         selectedFolder: null,
@@ -848,6 +843,9 @@ function documentManager() {
         activeTab: 'apercu',
         
         init() {
+            if (Array.isArray(this.documents) && this.documents.length > 0) {
+                this.previewDocument = this.documents[0];
+            }
             this.loadCommittees();
         },
         
@@ -977,11 +975,11 @@ function documentManager() {
             const colors = {
                 'draft': 'bg-yellow-100 text-yellow-800',
                 'review': 'bg-blue-100 text-blue-800',
-                'pending_approval': 'bg-red-100 text-red-800',
                 'approved': 'bg-green-100 text-green-800',
                 'rejected': 'bg-orange-100 text-orange-800',
                 'archived': 'bg-gray-100 text-gray-800'
             };
+            if (status === 'pending_approval' || status === 'pending-approval') return colors['review'];
             return colors[status] || 'bg-gray-100 text-gray-800';
         },
         
@@ -989,11 +987,11 @@ function documentManager() {
             const labels = {
                 'draft': 'Brouillon',
                 'review': 'En révision',
-                'pending_approval': 'En attente',
                 'approved': 'Approuvé',
                 'rejected': 'Rejeté',
                 'archived': 'Archivé'
             };
+            if (status === 'pending_approval' || status === 'pending-approval') return labels['review'];
             return labels[status] || status;
         },
         
@@ -1056,15 +1054,22 @@ function documentManager() {
         approveDocument(docId) {
             const comment = prompt('Commentaire d\'approbation (optionnel):');
             
-            fetch(`/documents/${docId}/approve`, {
+            fetch(apiUrl(`/documents/${docId}/approve`), {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
+                    'Accept': 'application/json',
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
                 },
                 body: JSON.stringify({ comment: comment })
             })
-            .then(response => response.json())
+            .then(async (response) => {
+                if (!response.ok) {
+                    const text = await response.text().catch(() => '');
+                    throw new Error(text || `HTTP ${response.status}`);
+                }
+                return response.json();
+            })
             .then(data => {
                 if (data.success) {
                     this.updateDocumentStatus(docId, 'approved');
@@ -1086,15 +1091,22 @@ function documentManager() {
                 return;
             }
             
-            fetch(`/documents/${docId}/reject`, {
+            fetch(apiUrl(`/documents/${docId}/reject`), {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
+                    'Accept': 'application/json',
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
                 },
                 body: JSON.stringify({ reason: reason })
             })
-            .then(response => response.json())
+            .then(async (response) => {
+                if (!response.ok) {
+                    const text = await response.text().catch(() => '');
+                    throw new Error(text || `HTTP ${response.status}`);
+                }
+                return response.json();
+            })
             .then(data => {
                 if (data.success) {
                     this.updateDocumentStatus(docId, 'rejected');
@@ -1115,23 +1127,30 @@ function documentManager() {
             const comment = prompt(`Commentaire d'approbation pour ${this.selectedDocuments.length} document(s) (optionnel):`);
             
             Promise.all(this.selectedDocuments.map(docId => 
-                fetch(`/documents/${docId}/approve`, {
+                fetch(apiUrl(`/documents/${docId}/approve`), {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
+                        'Accept': 'application/json',
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
                     },
                     body: JSON.stringify({ comment: comment })
+                }).then(async (response) => {
+                    if (!response.ok) {
+                        const text = await response.text().catch(() => '');
+                        return { success: false, error: text || `HTTP ${response.status}` };
+                    }
+                    return response.json().catch(() => ({ success: false, error: 'Invalid JSON' }));
                 })
             ))
-            .then(responses => Promise.all(responses.map(r => r.json())))
             .then(results => {
-                const successCount = results.filter(r => r.success).length;
+                const successCount = results.filter(r => r && r.success).length;
+                const failCount = results.length - successCount;
                 this.selectedDocuments.forEach(docId => {
                     this.updateDocumentStatus(docId, 'approved');
                 });
                 this.selectedDocuments = [];
-                this.showNotification(`${successCount} document(s) approuvé(s) avec succès`, 'success');
+                this.showNotification(`${successCount} approuvé(s), ${failCount} échec(s)`, successCount > 0 && failCount === 0 ? 'success' : (successCount > 0 ? 'info' : 'error'));
             })
             .catch(error => {
                 console.error('Erreur:', error);
@@ -1149,23 +1168,30 @@ function documentManager() {
             }
             
             Promise.all(this.selectedDocuments.map(docId => 
-                fetch(`/documents/${docId}/reject`, {
+                fetch(apiUrl(`/documents/${docId}/reject`), {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
+                        'Accept': 'application/json',
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
                     },
                     body: JSON.stringify({ reason: reason })
+                }).then(async (response) => {
+                    if (!response.ok) {
+                        const text = await response.text().catch(() => '');
+                        return { success: false, error: text || `HTTP ${response.status}` };
+                    }
+                    return response.json().catch(() => ({ success: false, error: 'Invalid JSON' }));
                 })
             ))
-            .then(responses => Promise.all(responses.map(r => r.json())))
             .then(results => {
-                const successCount = results.filter(r => r.success).length;
+                const successCount = results.filter(r => r && r.success).length;
+                const failCount = results.length - successCount;
                 this.selectedDocuments.forEach(docId => {
                     this.updateDocumentStatus(docId, 'rejected');
                 });
                 this.selectedDocuments = [];
-                this.showNotification(`${successCount} document(s) rejeté(s) avec succès`, 'success');
+                this.showNotification(`${successCount} rejeté(s), ${failCount} échec(s)`, successCount > 0 && failCount === 0 ? 'success' : (successCount > 0 ? 'info' : 'error'));
             })
             .catch(error => {
                 console.error('Erreur:', error);

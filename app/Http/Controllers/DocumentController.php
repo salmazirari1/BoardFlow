@@ -8,6 +8,7 @@ use App\Models\Committee;
 use App\Models\Folder;
 use Illuminate\Support\Facades\Storage; // Added this import for Storage facade
 use Illuminate\Support\Facades\Auth; // Added this import for Auth facade
+use Illuminate\Support\Facades\Log;
 
 class DocumentController extends Controller
 {
@@ -41,6 +42,12 @@ class DocumentController extends Controller
                     $size = (int) ($doc->size ?? 0);
                 }
                 $publicUrl = $doc->path ? asset('storage/' . ltrim($doc->path, '/')) : null;
+                // Normaliser l'ancien statut "pending_approval" vers "review"
+                $status = $doc->status ?? 'draft';
+                if ($status === 'pending_approval' || $status === 'pending-approval') {
+                    $status = 'review';
+                }
+
                 return [
                     'id' => $doc->id,
                     'name' => $doc->name,
@@ -51,7 +58,7 @@ class DocumentController extends Controller
                     'folder' => $doc->folder_id,
                     'folder_name' => optional($doc->folder)->name,
                     'folder_id' => $doc->folder_id,
-                    'status' => $doc->status ?? 'draft',
+                    'status' => $status,
                     'version' => $doc->version ?? '1.0',
                     'uploadDate' => $doc->created_at ? $doc->created_at->toISOString() : null,
                     'lastModified' => $doc->updated_at ? $doc->updated_at->toISOString() : null,
@@ -220,7 +227,7 @@ class DocumentController extends Controller
         $message = $request->input('message', 'Document partagé avec vous');
         
         // En production, vous utiliseriez Mail::send() ou une autre méthode d'envoi
-        \Log::info("Document {$document->name} partagé avec {$email}: {$message}");
+        Log::info("Document {$document->name} partagé avec {$email}: {$message}");
         
         return response()->json([
             'success' => true,
@@ -254,74 +261,110 @@ class DocumentController extends Controller
             ->with('success', 'Document mis à jour avec succès');
     }
     
-    public function approve(Request $request, Document $document)
+    public function approve(Request $request, $documentId)
     {
-        // Vérifier les permissions (optionnel)
-        // if (!auth()->user()->can('approve', $document)) {
-        //     abort(403);
-        // }
-        
-        $request->validate([
-            'comment' => 'nullable|string|max:500'
-        ]);
-        
-        // Mettre à jour le statut du document
-        $document->update([
-            'status' => 'approved',
-            'approved_by' => auth()->id(),
-            'approved_at' => now(),
-            'approval_comment' => $request->input('comment')
-        ]);
-        
-        // Créer une notification pour l'auteur du document
-        if ($document->user_id) {
-            \App\Models\Notification::create([
-                'user_id' => $document->user_id,
-                'content' => "Votre document '{$document->name}' a été approuvé.",
-                'read' => false,
-                'type' => 'document_approved'
+        try {
+            $document = Document::find($documentId);
+            if (!$document) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Document non trouvé'
+                ], 404);
+            }
+            $request->validate([
+                'comment' => 'nullable|string|max:500'
             ]);
+
+            $document->update([
+                'status' => 'approved',
+                'approved_by' => Auth::id(),
+                'approved_at' => now(),
+                'approval_comment' => $request->input('comment')
+            ]);
+
+            if ($document->user_id) {
+                \App\Models\Notification::create([
+                    'user_id' => $document->user_id,
+                    'type' => 'document_approved',
+                    'title' => 'Document approuvé',
+                    'message' => "Votre document '{$document->name}' a été approuvé.",
+                    'is_read' => false,
+                    'priority' => null,
+                    'committee_type' => optional($document->committee)->type,
+                    'data' => [
+                        'document_id' => $document->id,
+                        'approved_by' => Auth::id(),
+                    ],
+                ]);
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Document approuvé avec succès'
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('Erreur approbation document', [
+                'document_id' => isset($document) ? $document->id : $documentId,
+                'error' => $e->getMessage(),
+            ]);
+            return response()->json([
+                'success' => false,
+                'message' => 'Erreur lors de l\'approbation',
+            ], 500);
         }
-        
-        return response()->json([
-            'success' => true,
-            'message' => 'Document approuvé avec succès'
-        ]);
     }
     
-    public function reject(Request $request, Document $document)
+    public function reject(Request $request, $documentId)
     {
-        // Vérifier les permissions (optionnel)
-        // if (!auth()->user()->can('approve', $document)) {
-        //     abort(403);
-        // }
-        
-        $request->validate([
-            'reason' => 'required|string|max:500'
-        ]);
-        
-        // Mettre à jour le statut du document
-        $document->update([
-            'status' => 'rejected',
-            'rejected_by' => auth()->id(),
-            'rejected_at' => now(),
-            'rejection_reason' => $request->input('reason')
-        ]);
-        
-        // Créer une notification pour l'auteur du document
-        if ($document->user_id) {
-            \App\Models\Notification::create([
-                'user_id' => $document->user_id,
-                'content' => "Votre document '{$document->name}' a été rejeté. Raison: {$request->input('reason')}",
-                'read' => false,
-                'type' => 'document_rejected'
+        try {
+            $document = Document::find($documentId);
+            if (!$document) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Document non trouvé'
+                ], 404);
+            }
+            $request->validate([
+                'reason' => 'required|string|max:500'
             ]);
+
+            $document->update([
+                'status' => 'rejected',
+                'rejected_by' => Auth::id(),
+                'rejected_at' => now(),
+                'rejection_reason' => $request->input('reason')
+            ]);
+
+            if ($document->user_id) {
+                \App\Models\Notification::create([
+                    'user_id' => $document->user_id,
+                    'type' => 'document_rejected',
+                    'title' => 'Document rejeté',
+                    'message' => "Votre document '{$document->name}' a été rejeté. Raison: {$request->input('reason')}",
+                    'is_read' => false,
+                    'priority' => null,
+                    'committee_type' => optional($document->committee)->type,
+                    'data' => [
+                        'document_id' => $document->id,
+                        'rejected_by' => Auth::id(),
+                    ],
+                ]);
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Document rejeté avec succès'
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('Erreur rejet document', [
+                'document_id' => isset($document) ? $document->id : $documentId,
+                'error' => $e->getMessage(),
+            ]);
+            return response()->json([
+                'success' => false,
+                'message' => 'Erreur lors du rejet',
+            ], 500);
         }
-        
-        return response()->json([
-            'success' => true,
-            'message' => 'Document rejeté avec succès'
-        ]);
     }
     
     // Ancienne page supprimée (flux pending-approval retiré)
