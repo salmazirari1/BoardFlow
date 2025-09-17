@@ -375,33 +375,7 @@
                 </div>
             </div>
 
-            <!-- Quick Actions -->
-            <div class="mt-6 flex flex-wrap gap-3" id="quick-actions">
-                <button onclick="quickAction('Nouveau Rapport')" class="inline-flex items-center px-3 py-1.5 text-sm font-medium rounded-lg border border-border bg-background text-text-primary hover:bg-primary hover:text-primary-foreground transition-smooth">
-                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-                    </svg>
-                    Nouveau Rapport
-                </button>
-                <button onclick="quickAction('Analyse Risques')" class="inline-flex items-center px-3 py-1.5 text-sm font-medium rounded-lg border border-border bg-background text-text-primary hover:bg-primary hover:text-primary-foreground transition-smooth">
-                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-                    </svg>
-                    Analyse Risques
-                </button>
-                <button onclick="quickAction('Conformité')" class="inline-flex items-center px-3 py-1.5 text-sm font-medium rounded-lg border border-border bg-background text-text-primary hover:bg-primary hover:text-primary-foreground transition-smooth">
-                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-                    </svg>
-                    Conformité
-                </button>
-                <button onclick="quickAction('Plus d\'actions')" class="inline-flex items-center px-3 py-1.5 text-sm font-medium rounded-lg bg-transparent text-text-secondary hover:text-text-primary transition-smooth">
-                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"></path>
-                    </svg>
-                    Plus d'actions
-                </button>
-            </div>
+            
         </div>
     </div>
 
@@ -420,12 +394,6 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                     </svg>
                     <span class="font-medium text-sm">Documents</span>
-                </button>
-                <button onclick="switchTab('workflow')" class="flex items-center space-x-2 py-4 px-2 border-b-2 border-transparent text-text-secondary hover:text-text-primary whitespace-nowrap tab-button" data-tab="workflow">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"></path>
-                    </svg>
-                    <span class="font-medium text-sm">Workflow</span>
                 </button>
                 <button onclick="switchTab('members')" class="flex items-center space-x-2 py-4 px-2 border-b-2 border-transparent text-text-secondary hover:text-text-primary whitespace-nowrap tab-button" data-tab="members">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -496,14 +464,7 @@
         </div>
     </main>
 
-    <!-- Floating Action Button -->
-    <div class="fixed bottom-6 right-6 lg:bottom-8 lg:right-8">
-        <button onclick="quickAction()" class="rounded-full shadow-lg hover:shadow-xl transition-all duration-300 bg-primary hover:bg-primary/90 text-white p-4">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v14M5 12h14"></path>
-            </svg>
-        </button>
-    </div>
+    
 
     <!-- Modal pour Ajouter Document -->
     <div id="add-document-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center">

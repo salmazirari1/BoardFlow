@@ -117,11 +117,7 @@
         ]
     ];
     
-    // Variables temporaires pour éviter les erreurs
-    $committees = collect([]);
-    $actions = collect([]);
-    $documents = collect([]);
-    $meetings = collect([]);
+    // Variables temporaires supprimées pour laisser passer les vraies données du contrôleur
 @endphp
 <div class="flex flex-col gap-8 p-0 bg-gray-50 min-h-screen">
     <!-- NOUVEAU HEADER AVEC DESIGN REACT EXACT -->
@@ -541,7 +537,7 @@
                                                 <line x1="8" y1="2" x2="8" y2="6"></line>
                                                 <line x1="3" y1="10" x2="21" y2="10"></line>
                                             </svg>
-                                            <span class="font-bold text-lg text-slate-800" x-text="committee.meetings.upcoming"></span>
+                                            <span class="font-bold text-lg text-slate-800" x-text="committee.meetings.total"></span>
                                         </div>
                                         <p class="text-xs text-slate-500">Réunions</p>
                                     </div>
@@ -552,7 +548,7 @@
                                                 <polyline points="9 11 12 14 22 4"></polyline>
                                                 <path d="M21 4L12 13l-5-5"></path>
                                             </svg>
-                                            <span class="font-bold text-lg text-amber-600" x-text="committee.actions.pending"></span>
+                                            <span class="font-bold text-lg text-amber-600" x-text="committee.actions.total"></span>
                                         </div>
                                         <p class="text-xs text-slate-500">Actions</p>
                                     </div>
@@ -566,7 +562,7 @@
                                                 <line x1="16" y1="17" x2="8" y2="17"></line>
                                                 <polyline points="10 9 9 9 8 9"></polyline>
                                             </svg>
-                                            <span class="font-bold text-lg text-sky-500" x-text="committee.documents.pending"></span>
+                                            <span class="font-bold text-lg text-sky-500" x-text="committee.documents.total"></span>
                                         </div>
                                         <p class="text-xs text-slate-500">Documents</p>
                                     </div>
@@ -754,38 +750,76 @@
                         <template x-for="document in filteredDocuments" :key="document.id">
                             <div 
                                 class="p-4 rounded-lg border transition-all duration-200"
-                                :class="(document.status === 'pending_approval' || document.status === 'pending-approval') 
+                                :class="(['pending_approval','pending-approval','review'].includes(document.status)) 
                                     ? 'border-amber-200 bg-amber-50' 
                                     : 'border-slate-200 hover:border-blue-800/50'"
                             >
                                 <div class="flex items-start space-x-3">
                                     <div class="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center flex-shrink-0">
-                                        <svg class="w-4.5 h-4.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                                        </svg>
+                                        <!-- Neutral per-file-type icon -->
+                                        <template x-if="document.fileType === 'pdf'">
+                                            <svg class="w-4.5 h-4.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path>
+                                                <polyline points="14 2 14 8 20 8"></polyline>
+                                                <path d="M8 14h8" stroke-width="2"></path>
+                                            </svg>
+                                        </template>
+                                        <template x-if="document.fileType === 'doc'">
+                                            <svg class="w-4.5 h-4.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path>
+                                                <polyline points="14 2 14 8 20 8"></polyline>
+                                                <path d="M8 12h8M8 16h6" stroke-width="2"></path>
+                                            </svg>
+                                        </template>
+                                        <template x-if="document.fileType === 'xls'">
+                                            <svg class="w-4.5 h-4.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path>
+                                                <polyline points="14 2 14 8 20 8"></polyline>
+                                                <path d="M9 12l2 2m0 0l2-2m-2 2l-2 2m2-2l2 2" stroke-width="2"></path>
+                                            </svg>
+                                        </template>
+                                        <template x-if="document.fileType === 'ppt'">
+                                            <svg class="w-4.5 h-4.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path>
+                                                <polyline points="14 2 14 8 20 8"></polyline>
+                                                <circle cx="10" cy="14" r="2" stroke-width="2"></circle>
+                                            </svg>
+                                        </template>
+                                        <template x-if="document.fileType === 'img'">
+                                            <svg class="w-4.5 h-4.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <rect x="3" y="3" width="18" height="14" rx="2" ry="2"></rect>
+                                                <circle cx="9" cy="9" r="2"></circle>
+                                                <path d="M21 17l-5-5-4 4-2-2-5 5"></path>
+                                            </svg>
+                                        </template>
+                                        <template x-if="document.fileType === 'txt'">
+                                            <svg class="w-4.5 h-4.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" stroke-width="2"></path>
+                                                <polyline points="14 2 14 8 20 8"></polyline>
+                                                <path d="M8 12h8M8 16h8M8 8h4" stroke-width="2"></path>
+                                            </svg>
+                                        </template>
+                                        <template x-if="document.fileType === 'zip'">
+                                            <svg class="w-4.5 h-4.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <rect x="6" y="2" width="12" height="20" rx="2" ry="2"></rect>
+                                                <path d="M12 4v2M12 8v2M12 12v2M12 16v2" stroke-width="2"></path>
+                                            </svg>
+                                        </template>
+                                        <template x-if="!['pdf','doc','xls','ppt','img','txt','zip'].includes(document.fileType)">
+                                            <svg class="w-4.5 h-4.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path>
+                                                <polyline points="14 2 14 8 20 8"></polyline>
+                                            </svg>
+                                        </template>
                                     </div>
                                     
                                     <div class="flex-1 min-w-0">
                                         <div class="flex items-start justify-between mb-2">
                                             <div class="flex-1 min-w-0">
                                                 <h4 class="font-semibold text-sm text-slate-800 mb-1 truncate" x-text="document.title"></h4>
-                                                <div class="flex items-center space-x-3 text-xs text-slate-500">
-                                                    <span class="flex items-center space-x-1">
-                                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
-                                                        </svg>
-                                                        <span x-text="document.committee"></span>
-                                                    </span>
-                                                    <span class="flex items-center space-x-1">
-                                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-                                                        </svg>
-                                                        <span x-text="document.author"></span>
-                                                    </span>
-                                                </div>
                                             </div>
                                             
-                                            <template x-if="document.status === 'pending_approval' || document.status === 'pending-approval'">
+                                            <template x-if="['pending_approval','pending-approval','review'].includes(document.status)">
                                                 <div class="flex items-center space-x-1 ml-2">
                                                     <button
                                                         @click="approveDocument(document.id)"
@@ -811,7 +845,7 @@
                                             <div class="flex items-center space-x-2">
                                                 <!-- Upload icon -->
                                                 <template x-if="document.lastAction === 'uploaded'">
-                                                    <div class="w-6 h-6 rounded-full flex items-center justify-center text-sky-500 bg-sky-500/10">
+                                                    <div class="w-6 h-6 rounded-full flex items-center justify-center text-slate-500 bg-slate-100">
                                                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
                                                         </svg>
@@ -819,7 +853,7 @@
                                                 </template>
                                                 <!-- Edit icon -->
                                                 <template x-if="document.lastAction === 'updated'">
-                                                    <div class="w-6 h-6 rounded-full flex items-center justify-center text-amber-600 bg-amber-600/10">
+                                                    <div class="w-6 h-6 rounded-full flex items-center justify-center text-slate-500 bg-slate-100">
                                                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
                                                         </svg>
@@ -827,7 +861,7 @@
                                                 </template>
                                                 <!-- CheckCircle icon -->
                                                 <template x-if="document.lastAction === 'approved'">
-                                                    <div class="w-6 h-6 rounded-full flex items-center justify-center text-emerald-600 bg-emerald-600/10">
+                                                    <div class="w-6 h-6 rounded-full flex items-center justify-center text-slate-500 bg-slate-100">
                                                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6-2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                                                         </svg>
@@ -835,7 +869,7 @@
                                                 </template>
                                                 <!-- Eye icon -->
                                                 <template x-if="document.lastAction === 'reviewed'">
-                                                    <div class="w-6 h-6 rounded-full flex items-center justify-center text-slate-500 bg-slate-500/10">
+                                                    <div class="w-6 h-6 rounded-full flex items-center justify-center text-slate-500 bg-slate-100">
                                                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
                                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
@@ -844,7 +878,7 @@
                                                 </template>
                                                 <!-- Share icon -->
                                                 <template x-if="document.lastAction === 'shared'">
-                                                    <div class="w-6 h-6 rounded-full flex items-center justify-center text-blue-800 bg-blue-800/10">
+                                                    <div class="w-6 h-6 rounded-full flex items-center justify-center text-slate-500 bg-slate-100">
                                                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.367 2.684 3 3 0 00-5.367-2.684z"></path>
                                                         </svg>
@@ -852,7 +886,7 @@
                                                 </template>
                                                 <!-- Download icon -->
                                                 <template x-if="document.lastAction === 'downloaded'">
-                                                    <div class="w-6 h-6 rounded-full flex items-center justify-center text-slate-500 bg-slate-500/10">
+                                                    <div class="w-6 h-6 rounded-full flex items-center justify-center text-slate-500 bg-slate-100">
                                                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
                                                         </svg>
@@ -869,16 +903,7 @@
                                             </div>
                                         </div>
 
-                                        <template x-if="document.tags && document.tags.length > 0">
-                                            <div class="flex items-center space-x-1 mt-2">
-                                                <template x-for="tag in document.tags.slice(0, 3)" :key="tag">
-                                                    <span class="px-2 py-1 bg-slate-100 rounded text-xs text-slate-600" x-text="tag"></span>
-                                                </template>
-                                                <template x-if="document.tags.length > 3">
-                                                    <span class="text-xs text-slate-500" x-text="`+${document.tags.length - 3}`"></span>
-                                                </template>
-                                            </div>
-                                        </template>
+                                        <!-- Tags/notes hidden per request -->
                                     </div>
                                 </div>
                             </div>
@@ -933,7 +958,10 @@
                     <div class="flex-1 overflow-y-auto">
                         <template x-if="meetingView === 'list'">
                             <div class="space-y-3">
-                                <template x-for="meeting in upcomingMeetings" :key="meeting.id">
+                                <template x-if="upcomingMeetings.length === 0">
+                                    <div class="p-8 text-center text-slate-500">Aucune réunion à venir. Affichage des dernières réunions.</div>
+                                </template>
+                                <template x-for="meeting in (upcomingMeetings.length ? upcomingMeetings : meetings)" :key="meeting.id">
                                     <div class="p-4 rounded-lg border border-slate-200 hover:border-blue-800/50 transition-all duration-200">
                                         <div class="flex items-start justify-between mb-3">
                                             <div class="flex items-start space-x-3 flex-1">
@@ -1007,24 +1035,7 @@
                                                 </div>
                                             </div>
                                             
-                                            <div class="flex items-center space-x-1">
-                                                <button
-                                                    @click="prepareMeeting(meeting.id)"
-                                                    class="text-blue-600 hover:text-white hover:bg-blue-600 p-1 rounded transition-all duration-200"
-                                                >
-                                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
-                                                    </svg>
-                                                </button>
-                                                <button
-                                                    @click="joinMeeting(meeting.id)"
-                                                    class="text-green-600 hover:text-white hover:bg-green-600 p-1 rounded transition-all duration-200"
-                                                >
-                                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
-                                                    </svg>
-                                                </button>
-                                            </div>
+                                            <div class="flex items-center space-x-1"></div>
                                         </div>
 
                                         <template x-if="meeting.preparationTasks && meeting.preparationTasks.length > 0">
@@ -1046,21 +1057,25 @@
                         </template>
 
                         <template x-if="meetingView === 'calendar'">
-                            <div class="h-full flex items-center justify-center">
-                                <div class="text-center">
-                                    <svg class="w-12 h-12 text-slate-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                                        <line x1="16" y1="2" x2="16" y2="6"></line>
-                                        <line x1="8" y1="2" x2="8" y2="6"></line>
-                                        <line x1="3" y1="10" x2="21" y2="10"></line>
-                                    </svg>
-                                    <p class="text-sm text-slate-500 mb-4">Vue calendrier en développement</p>
-                                    <button
-                                        @click="meetingView = 'list'"
-                                        class="px-4 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
-                                    >
-                                        Retour à la liste
-                                    </button>
+                            <div class="h-full">
+                                <div class="grid grid-cols-7 gap-2 text-xs">
+                                    <template x-for="day in 7" :key="day">
+                                        <div class="text-center text-slate-500" x-text="['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'][day-1]"></div>
+                                    </template>
+                                </div>
+                                <div class="grid grid-cols-7 gap-2 mt-2">
+                                    <template x-for="offset in 35" :key="offset">
+                                        <div class="min-h-[90px] p-2 border border-slate-200 rounded">
+                                            <div class="text-[10px] text-slate-500 mb-1" x-text="new Date(new Date().getFullYear(), new Date().getMonth(), offset - (new Date(new Date().getFullYear(), new Date().getMonth(),1).getDay()+6)%7).getDate()"></div>
+                                            <template x-for="m in meetings.filter(mm => {
+                                                const d = new Date(mm.datetime);
+                                                const base = new Date(new Date().getFullYear(), new Date().getMonth(), offset - (new Date(new Date().getFullYear(), new Date().getMonth(),1).getDay()+6)%7);
+                                                return d.toDateString() === base.toDateString();
+                                            })" :key="m.id">
+                                                <div class="text-[10px] bg-slate-100 rounded px-1 py-0.5 truncate" :title="m.title" x-text="m.title"></div>
+                                            </template>
+                                        </div>
+                                    </template>
                                 </div>
                             </div>
                         </template>
@@ -1087,7 +1102,7 @@
         <!-- System Status Section - React Style -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
             <!-- System Status Indicator -->
-            <div class="bg-white border border-gray-200 rounded-lg p-4 cursor-pointer hover:border-blue-800/50 transition-all duration-200" x-data="systemStatusIndicator()" @click="handleStatusClick()">
+            <div class="bg-white border border-gray-200 rounded-lg p-4 cursor-pointer hover:border-blue-800/50 transition-all duration-200" x-data='systemStatusIndicator(@json($systemStatus))' @click="handleStatusClick()">
                 <div class="flex items-center justify-between mb-4">
                     <div class="flex items-center space-x-2">
                         <!-- Operational icon -->
@@ -1184,7 +1199,7 @@
             </div>
 
             <!-- Integrations Status -->
-            <div class="bg-white border border-gray-200 rounded-lg p-4">
+            <div class="bg-white border border-gray-200 rounded-lg p-4" x-data="{ stats: { activeUsers: @json($activeUsersCount), processedDocs: @json($documentsProcessedCount), actionsInProgress: @json($actionsInProgressCount) } }">
                 <div class="flex items-center justify-between mb-4">
                     <h4 class="font-semibold text-sm text-gray-900">Intégrations</h4>
                     <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1224,15 +1239,15 @@
                 <div class="space-y-2">
                     <div class="flex items-center justify-between">
                         <span class="text-xs text-gray-900">Utilisateurs actifs</span>
-                        <span class="text-xs text-blue-600 font-semibold">127</span>
+                        <span class="text-xs text-blue-600 font-semibold" x-text="stats.activeUsers"></span>
                     </div>
                     <div class="flex items-center justify-between">
                         <span class="text-xs text-gray-900">Documents traités</span>
-                        <span class="text-xs text-green-600 font-semibold">89</span>
+                        <span class="text-xs text-green-600 font-semibold" x-text="stats.processedDocs"></span>
                     </div>
                     <div class="flex items-center justify-between">
                         <span class="text-xs text-gray-900">Actions en cours</span>
-                        <span class="text-xs text-yellow-600 font-semibold">23</span>
+                        <span class="text-xs text-yellow-600 font-semibold" x-text="stats.actionsInProgress"></span>
                     </div>
                 </div>
             </div>
@@ -1745,43 +1760,7 @@ function documentActivity() {
 function meetingsCalendar() {
     return {
         meetingView: 'list',
-        meetings: [
-            {
-                id: 1,
-                title: 'Réunion Comité d\'Audit',
-                committee: 'audit',
-                committeeName: 'Comité d\'Audit',
-                datetime: '2025-07-22T14:00:00Z',
-                location: 'Salle de conférence A',
-                attendees: 8,
-                documentsCount: 5,
-                agendaItems: 6,
-                preparationStatus: 'ready',
-                preparationTasks: [
-                    { id: 1, title: 'Révision documents', completed: true },
-                    { id: 2, title: 'Préparation présentation', completed: true },
-                    { id: 3, title: 'Convocation envoyée', completed: true }
-                ]
-            },
-            {
-                id: 2,
-                title: 'Conseil d\'Administration Mensuel',
-                committee: 'board',
-                committeeName: 'Conseil d\'Administration',
-                datetime: '2025-07-25T10:00:00Z',
-                location: 'Salle du conseil',
-                attendees: 12,
-                documentsCount: 8,
-                agendaItems: 10,
-                preparationStatus: 'partial',
-                preparationTasks: [
-                    { id: 1, title: 'Rapport financier', completed: true },
-                    { id: 2, title: 'Présentation stratégie', completed: false },
-                    { id: 3, title: 'Documents légaux', completed: true },
-                    { id: 4, title: 'Convocation', completed: false }
-                ]
-            }
-        ],
+        meetings: @json($meetings),
         get upcomingMeetings() {
             return this.meetings
                 .filter(meeting => new Date(meeting.datetime) > new Date())
@@ -1834,12 +1813,8 @@ function meetingsCalendar() {
             return `Dans ${Math.ceil(diffInDays / 7)} semaine(s)`;
         },
         prepareMeeting(meetingId) {
-            console.log('Prepare meeting:', meetingId);
-            // Redirection vers la préparation de réunion
-        },
-        joinMeeting(meetingId) {
-            console.log('Join meeting:', meetingId);
-            // Lancer la réunion
+            // Redirige vers le builder d'ordre du jour existant
+            window.location.href = `/meetings/${meetingId}/agenda-items`;
         },
         openFullCalendar() {
             window.location.href = '{{ route('meetings.index') }}';
@@ -1970,56 +1945,9 @@ function quickActionToolbar() {
 }
 
 // Fonction Alpine.js pour le System Status Indicator
-function systemStatusIndicator() {
+function systemStatusIndicator(serverStatus) {
     return {
-        systemStatus: {
-            overall: 'operational',
-            lastUpdate: new Date(),
-            services: [
-                {
-                    name: 'Plateforme Principale',
-                    status: 'operational',
-                    uptime: 99.8,
-                    responseTime: 245
-                },
-                {
-                    name: 'Gestion Documents',
-                    status: 'operational',
-                    uptime: 99.9,
-                    responseTime: 180
-                },
-                {
-                    name: 'Calendrier Réunions',
-                    status: 'degraded',
-                    uptime: 98.5,
-                    responseTime: 420
-                },
-                {
-                    name: 'Notifications',
-                    status: 'operational',
-                    uptime: 99.7,
-                    responseTime: 95
-                }
-            ],
-            integrations: {
-                calendar: true,
-                email: false,
-                ldap: true,
-                backup: true
-            }
-        },
-        init() {
-            // Simulate real-time updates
-            setInterval(() => {
-                this.systemStatus.lastUpdate = new Date();
-                this.systemStatus.services = this.systemStatus.services.map(service => ({
-                    ...service,
-                    responseTime: service.responseTime ? 
-                        service.responseTime + Math.floor(Math.random() * 20) - 10 : 
-                        null
-                }));
-            }, 30000); // Update every 30 seconds
-        },
+        systemStatus: serverStatus || { overall: 'operational', lastUpdate: new Date(), services: [], integrations: {} },
         getStatusColor(status) {
             const colors = {
                 operational: 'text-emerald-600',
@@ -2046,7 +1974,8 @@ function systemStatusIndicator() {
             return `${time}ms`;
         },
         formatTime(date) {
-            return date.toLocaleTimeString('fr-FR', { 
+            const d = new Date(date);
+            return d.toLocaleTimeString('fr-FR', { 
                 hour: '2-digit', 
                 minute: '2-digit' 
             });

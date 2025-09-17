@@ -21,7 +21,7 @@ window.membersData = {};
             name: 'Marie Dubois',
             role: 'Présidente du Comité',
             email: 'marie.dubois@anep.fr',
-            avatar: 'https://images.unsplash.com/photo-1494790108755-2616b612b786?w=150',
+            avatar: '',
             status: 'active',
             permissions: 'full',
             lastActive: '2025-07-20T20:30:00Z',
@@ -32,7 +32,7 @@ window.membersData = {};
             name: 'Jean Martin',
             role: 'Auditeur Senior',
             email: 'jean.martin@anep.fr',
-            avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150',
+            avatar: '',
             status: 'active',
             permissions: 'member',
             lastActive: '2025-07-20T19:15:00Z',
@@ -43,7 +43,7 @@ window.membersData = {};
             name: 'Sophie Laurent',
             role: 'Conseillère Externe',
             email: 'sophie.laurent@consultant.fr',
-            avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150',
+            avatar: '',
             status: 'active',
             permissions: 'observer',
             lastActive: '2025-07-20T18:45:00Z',
@@ -54,7 +54,7 @@ window.membersData = {};
             name: 'Pierre Moreau',
             role: 'Analyste Risques',
             email: 'pierre.moreau@anep.fr',
-            avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150',
+            avatar: '',
             status: 'inactive',
             permissions: 'member',
             lastActive: '2025-07-19T16:20:00Z',
@@ -67,7 +67,7 @@ window.membersData = {};
             name: 'Catherine Rousseau',
             role: 'Directrice Gouvernance',
             email: 'catherine.rousseau@anep.fr',
-            avatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150',
+            avatar: '',
             status: 'active',
             permissions: 'full',
             lastActive: '2025-07-20T20:45:00Z',
@@ -78,7 +78,7 @@ window.membersData = {};
             name: 'Michel Durand',
             role: 'Responsable Conformité',
             email: 'michel.durand@anep.fr',
-            avatar: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=150',
+            avatar: '',
             status: 'active',
             permissions: 'member',
             lastActive: '2025-07-20T19:30:00Z',
@@ -91,7 +91,7 @@ window.membersData = {};
             name: 'Isabelle Petit',
             role: 'Directrice Stratégie',
             email: 'isabelle.petit@anep.fr',
-            avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150',
+            avatar: '',
             status: 'active',
             permissions: 'full',
             lastActive: '2025-07-20T21:00:00Z',
@@ -104,7 +104,7 @@ window.membersData = {};
             name: 'François Leroy',
             role: 'Président du Conseil',
             email: 'francois.leroy@anep.fr',
-            avatar: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150',
+            avatar: '',
             status: 'active',
             permissions: 'full',
             lastActive: '2025-07-20T21:15:00Z',
@@ -400,7 +400,7 @@ let membersData = {
             name: 'Marie Dubois',
             role: 'Présidente du Comité',
             email: 'marie.dubois@anep.fr',
-            avatar: 'https://images.unsplash.com/photo-1494790108755-2616b612b786?w=150',
+            avatar: '',
             status: 'active',
             permissions: 'full',
             lastActive: '2025-07-20T20:30:00Z',
@@ -411,7 +411,7 @@ let membersData = {
             name: 'Jean Martin',
             role: 'Auditeur Senior',
             email: 'jean.martin@anep.fr',
-            avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150',
+            avatar: '',
             status: 'active',
             permissions: 'member',
             lastActive: '2025-07-20T19:15:00Z',
@@ -422,7 +422,7 @@ let membersData = {
             name: 'Sophie Laurent',
             role: 'Conseillère Externe',
             email: 'sophie.laurent@consultant.fr',
-            avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150',
+            avatar: '',
             status: 'active',
             permissions: 'observer',
             lastActive: '2025-07-20T18:45:00Z',
@@ -433,7 +433,7 @@ let membersData = {
             name: 'Pierre Moreau',
             role: 'Analyste Risques',
             email: 'pierre.moreau@anep.fr',
-            avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150',
+            avatar: '',
             status: 'inactive',
             permissions: 'member',
             lastActive: '2025-07-19T16:20:00Z',
@@ -446,7 +446,7 @@ let membersData = {
             name: 'Catherine Rousseau',
             role: 'Directrice Gouvernance',
             email: 'catherine.rousseau@anep.fr',
-            avatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150',
+            avatar: '',
             status: 'active',
             permissions: 'full',
             lastActive: '2025-07-20T20:45:00Z',
@@ -457,7 +457,7 @@ let membersData = {
             name: 'Michel Durand',
             role: 'Responsable Conformité',
             email: 'michel.durand@anep.fr',
-            avatar: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=150',
+            avatar: '',
             status: 'active',
             permissions: 'member',
             lastActive: '2025-07-20T19:30:00Z',
@@ -470,7 +470,7 @@ let membersData = {
             name: 'Isabelle Petit',
             role: 'Directrice Stratégie',
             email: 'isabelle.petit@anep.fr',
-            avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150',
+            avatar: '',
             status: 'active',
             permissions: 'full',
             lastActive: '2025-07-20T21:00:00Z',
@@ -483,7 +483,7 @@ let membersData = {
             name: 'François Leroy',
             role: 'Président du Conseil',
             email: 'francois.leroy@anep.fr',
-            avatar: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150',
+            avatar: '',
             status: 'active',
             permissions: 'full',
             lastActive: '2025-07-20T21:15:00Z',
@@ -2538,17 +2538,9 @@ function generateMembersGrid(members) {
         <div class="bg-white border border-gray-200 rounded-lg p-6 hover:shadow-lg transition-shadow duration-200">
             <div class="flex items-center space-x-4 mb-4">
                 <div class="relative">
-                    ${member.avatar ? `
-                        <img src="${member.avatar}" alt="${member.name}" class="w-12 h-12 rounded-full object-cover" 
-                             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                        <div class="w-12 h-12 rounded-full ${avatarData.color} flex items-center justify-center text-white font-semibold text-lg" style="display: none;">
-                            ${avatarData.initials}
-                        </div>
-                    ` : `
-                        <div class="w-12 h-12 rounded-full ${avatarData.color} flex items-center justify-center text-white font-semibold text-lg">
-                            ${avatarData.initials}
-                        </div>
-                    `}
+                    <div class="w-12 h-12 rounded-full ${avatarData.color} flex items-center justify-center text-white font-semibold text-lg">
+                        ${avatarData.initials}
+                    </div>
                     <div class="absolute -bottom-1 -right-1 w-4 h-4 ${getMemberStatusColor(member.status)} rounded-full border-2 border-white"></div>
                 </div>
                 <div class="flex-1 min-w-0">
@@ -2625,17 +2617,9 @@ function generateMembersList(members) {
         <div class="p-4 hover:bg-gray-50 transition-colors duration-200 border-b border-gray-100 last:border-b-0">
             <div class="flex items-center space-x-4">
                 <div class="relative">
-                    ${member.avatar ? `
-                        <img src="${member.avatar}" alt="${member.name}" class="w-10 h-10 rounded-full object-cover" 
-                             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                        <div class="w-10 h-10 rounded-full ${avatarData.color} flex items-center justify-center text-white font-semibold text-sm" style="display: none;">
-                            ${avatarData.initials}
-                        </div>
-                    ` : `
-                        <div class="w-10 h-10 rounded-full ${avatarData.color} flex items-center justify-center text-white font-semibold text-sm">
-                            ${avatarData.initials}
-                        </div>
-                    `}
+                    <div class="w-10 h-10 rounded-full ${avatarData.color} flex items-center justify-center text-white font-semibold text-sm">
+                        ${avatarData.initials}
+                    </div>
                     <div class="absolute -bottom-1 -right-1 w-3 h-3 ${getMemberStatusColor(member.status)} rounded-full border-2 border-white"></div>
                 </div>
                 

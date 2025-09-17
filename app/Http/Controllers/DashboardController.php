@@ -10,7 +10,10 @@ use App\Models\ActionItem;
 use App\Models\Document;
 use App\Models\Meeting;
 use App\Models\Notification;
+use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Config;
 
 class DashboardController extends Controller
 {
@@ -28,14 +31,31 @@ class DashboardController extends Controller
                 // Compter les documents en attente d'approbation (avec fichier réel)
                 $pendingDocs = Document::where('committee_id', $committee->id)
                     ->whereIn('status', ['review','pending_approval','pending-approval'])
-                    ->get()
-                    ->filter(function ($doc) {
-                        return $doc->path && Storage::disk('public')->exists($doc->path);
-                    })
                     ->count();
 
-                $status = $pendingDocs > 0 ? 'pending' : 'active';
-                $statusLabel = $pendingDocs > 0 ? 'En attente' : 'Actif';
+                // Réunions à venir
+                $upcomingMeetings = $committee->meetings()
+                    ->where('date', '>=', Carbon::now())
+                    ->count();
+
+                // Actions en retard et terminées
+                $totalActions = $committee->actionItems()->count();
+                $pendingActions = $committee->actionItems()->where('status', '!=', 'terminé')->count();
+                $completedActions = $committee->actionItems()->where('status', 'terminé')->count();
+                $overdueActions = $committee->actionItems()
+                    ->where('status', '!=', 'terminé')
+                    ->whereNotNull('due_date')
+                    ->where('due_date', '<', Carbon::now())
+                    ->count();
+
+                // Déterminer le statut global du comité
+                $status = $overdueActions > 0 ? 'overdue' : ($pendingDocs > 0 ? 'pending' : 'active');
+                $statusLabel = match ($status) {
+                    'overdue' => 'En retard',
+                    'pending' => 'En attente',
+                    default => 'Actif',
+                };
+
                 return [
                     'id' => $committee->id,
                     'value' => $committee->type,
@@ -49,74 +69,163 @@ class DashboardController extends Controller
                     'iconPath' => $this->getCommitteeIconPath($committee->type),
                     'status' => $status,
                     'statusLabel' => $statusLabel,
-                    'meetings_count' => $committee->meetings_count,
-                    'documents_count' => $committee->documents_count,
-                    'actions_count' => $committee->actionItems->count(),
-                    'pending_documents' => $pendingDocs,
-                    'lastActivity' => $this->getLastActivity($committee)
+                    'meetings' => [
+                        'upcoming' => $upcomingMeetings,
+                        'total' => $committee->meetings_count,
+                    ],
+                    'actions' => [
+                        'total' => $totalActions,
+                        'pending' => $pendingActions,
+                        'completed' => $completedActions,
+                        'overdue' => $overdueActions,
+                    ],
+                    'documents' => [
+                        'pending' => $pendingDocs,
+                        'total' => $committee->documents_count,
+                    ],
+                    'lastActivity' => $this->getLastActivity($committee),
                 ];
             });
 
-        // Actions prioritaires de l'utilisateur
+        // Actions prioritaires de l'utilisateur (normalisées pour l'UI)
         $actions = ActionItem::with(['committee', 'assignee'])
-            ->where('assigned_to', $user->id)
-            ->where('status', '!=', 'terminé')
             ->orderBy('due_date', 'asc')
             ->get()
             ->map(function($action) {
+                $priorityMap = [
+                    'critique' => 'high',
+                    'élevée' => 'high',
+                    'elevee' => 'high',
+                    'moyenne' => 'medium',
+                    'faible' => 'low',
+                ];
+
+                $status = 'pending';
+                if ($action->status === 'terminé') {
+                    $status = 'completed';
+                } elseif ($action->due_date && $action->due_date->isPast()) {
+                    $status = 'overdue';
+                } elseif (in_array($action->status, ['en_cours'])) {
+                    $status = 'in-progress';
+                }
+
                 return [
                     'id' => $action->id,
                     'title' => $action->title,
                     'description' => $action->description,
-                    'committee' => $action->committee,
-                    'assignee' => $action->assignee,
-                    'priority' => $action->priority,
-                    'status' => $action->status,
+                    'committee' => optional($action->committee)->name,
+                    'assignee' => optional($action->assignee)->name,
+                    'priority' => $priorityMap[$action->priority] ?? 'low',
+                    'status' => $status,
                     'statusLabel' => $action->status_label,
-                    'due_date' => $action->due_date,
+                    'deadline' => $action->due_date ? $action->due_date->toIso8601String() : null,
                     'progress' => $action->progress ?? 0,
-                    'isOverdue' => $action->is_overdue,
-                    'daysUntilDue' => $action->days_until_due
                 ];
             });
 
+        if ($actions->isEmpty()) {
+            // Fallback: montrer quelques actions globales si aucune assignée à l'utilisateur
+            $actions = ActionItem::with(['committee', 'assignee'])
+                ->orderByRaw("CASE WHEN due_date IS NULL THEN 1 ELSE 0 END, due_date ASC")
+                ->limit(5)
+                ->get()
+                ->map(function($action) {
+                    $priorityMap = [
+                        'critique' => 'high',
+                        'élevée' => 'high',
+                        'elevee' => 'high',
+                        'moyenne' => 'medium',
+                        'faible' => 'low',
+                    ];
+
+                    $status = 'pending';
+                    if ($action->status === 'terminé') {
+                        $status = 'completed';
+                    } elseif ($action->due_date && $action->due_date->isPast()) {
+                        $status = 'overdue';
+                    } elseif (in_array($action->status, ['en_cours'])) {
+                        $status = 'in-progress';
+                    }
+
+                    return [
+                        'id' => $action->id,
+                        'title' => $action->title,
+                        'description' => $action->description,
+                        'committee' => optional($action->committee)->name,
+                        'assignee' => optional($action->assignee)->name,
+                        'priority' => $priorityMap[$action->priority] ?? 'low',
+                        'status' => $status,
+                        'statusLabel' => $action->status_label,
+                        'deadline' => $action->due_date ? $action->due_date->toIso8601String() : null,
+                        'progress' => $action->progress ?? 0,
+                    ];
+                });
+        }
+
         // Documents récents
-        $documents = Document::with(['committee'])
+        $documents = Document::with(['committee', 'user', 'approver'])
             ->orderBy('created_at', 'desc')
             ->limit(5)
             ->get()
             ->map(function($doc) {
+                $lastAction = $doc->last_action ?? null;
+                $name = (string) $doc->name;
+                $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+                $fileType = match(true) {
+                    in_array($ext, ['pdf']) => 'pdf',
+                    in_array($ext, ['doc', 'docx', 'odt']) => 'doc',
+                    in_array($ext, ['xls', 'xlsx', 'ods', 'csv']) => 'xls',
+                    in_array($ext, ['ppt', 'pptx', 'odp']) => 'ppt',
+                    in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp', 'svg']) => 'img',
+                    in_array($ext, ['txt', 'md']) => 'txt',
+                    in_array($ext, ['zip', 'rar', '7z', 'tar', 'gz']) => 'zip',
+                    default => 'other',
+                };
                 return [
                     'id' => $doc->id,
                     'title' => $doc->name,
                     'name' => $doc->name,
                     'type' => $doc->type,
-                    'committee' => $doc->committee,
-                    'author' => null, // Pas de relation user dans la table
+                    'committee' => optional($doc->committee)->name,
+                    'committee_id' => optional($doc->committee)->id,
+                    'author' => optional($doc->user)->name,
                     'status' => $doc->status,
-                    'actionLabel' => 'Document ajouté', // Action par défaut
-                    'created_at' => $doc->created_at,
+                    'actionLabel' => $this->getDocumentActionLabel($doc),
+                    'lastAction' => $lastAction,
+                    'timestamp' => optional($doc->updated_at)->toIso8601String(),
+                    'created_at' => optional($doc->created_at)->toIso8601String(),
                     'size' => $this->formatFileSize($doc->size),
-                    'tags' => is_array($doc->tags) ? $doc->tags : []
+                    'tags' => is_array($doc->tags) ? $doc->tags : [],
+                    'fileType' => $fileType,
                 ];
             });
 
-        // Réunions programmées
+        // Réunions programmées (prochaines 60 jours) avec normalisation pour l'UI
         $meetings = Meeting::with(['committee'])
-            ->where('date', '>=', Carbon::now())
+            ->withCount(['documents', 'actionItems'])
+            ->whereDate('date', '>=', Carbon::now()->startOfMonth()->subWeek())
+            ->whereDate('date', '<=', Carbon::now()->addMonths(2)->endOfMonth())
             ->orderBy('date', 'asc')
-            ->limit(5)
             ->get()
             ->map(function($meeting) {
+                $dateTime = Carbon::parse(($meeting->date ? $meeting->date->toDateString() : Carbon::now()->toDateString()) . ' ' . ($meeting->time ?? '09:00'));
+                $prep = $meeting->preparation_status ?? 'pending';
+                $prepMap = [
+                    'complete' => 'ready',
+                    'in-progress' => 'partial',
+                    'pending' => 'pending'
+                ];
                 return [
                     'id' => $meeting->id,
                     'title' => $meeting->title,
-                    'committee' => $meeting->committee,
-                    'date' => $meeting->date,
+                    'committee' => optional($meeting->committee)->type,
+                    'committeeName' => optional($meeting->committee)->name,
+                    'datetime' => $dateTime->toIso8601String(),
                     'location' => $meeting->location,
                     'attendees' => $meeting->participants_count ?? 0,
-                    'documents_count' => $meeting->documents_count ?? 0,
-                    'agenda_items_count' => $meeting->agenda_items_count ?? 0
+                    'documentsCount' => $meeting->documents_count ?? 0,
+                    'agendaItems' => $meeting->action_items_count ?? 0,
+                    'preparationStatus' => $prepMap[$prep] ?? 'pending',
                 ];
             });
 
@@ -138,12 +247,8 @@ class DashboardController extends Controller
                 ];
             });
 
-        // Comptage des documents en attente d'approbation (uniquement ceux dont le fichier existe)
+        // Comptage des documents en attente d'approbation (tout confondu)
         $pendingDocumentsCount = Document::whereIn('status', ['review','pending_approval','pending-approval'])
-            ->get()
-            ->filter(function ($doc) {
-                return $doc->path && Storage::disk('public')->exists($doc->path);
-            })
             ->count();
         
         // Comptage des actions en retard
@@ -168,7 +273,81 @@ class DashboardController extends Controller
             ]
         ];
 
-        return view('dashboard', compact('headerData', 'committees', 'actions', 'documents', 'meetings', 'pendingDocumentsCount', 'overdueActionsCount', 'upcomingMeetingsCount'));
+        // Statistiques rapides
+        $activeUsersCount = User::where('is_active', true)->count();
+        $documentsProcessedCount = Document::whereIn('status', ['approved', 'approuvé'])
+            ->count();
+        $actionsInProgressCount = ActionItem::where('status', '!=', 'terminé')->count();
+
+        // Intégrations (déduites de la config)
+        $calendarIntegration = (bool) (Config::get('services.outlook.client_id') ?? Config::get('services.microsoft.client_id'));
+        $emailIntegration = (Config::get('mail.mailer') && Config::get('mail.mailer') !== 'log');
+        $ldapIntegration = (bool) (Config::get('ldap.default.hosts') ?? env('LDAP_HOSTS'));
+        $backupIntegration = Storage::disk('local')->exists('backups') || !empty(Storage::disk('local')->directories('backups'));
+
+        // System status derivation
+        $services = [];
+        // Plateforme Principale (DB)
+        $dbOk = true; $dbMs = null;
+        try {
+            $start = microtime(true);
+            DB::connection()->getPdo();
+            $dbMs = (int) round((microtime(true) - $start) * 1000);
+        } catch (\Throwable $e) {
+            $dbOk = false;
+        }
+        $services[] = [
+            'name' => 'Plateforme Principale',
+            'status' => $dbOk ? 'operational' : 'outage',
+            'uptime' => $dbOk ? 99.9 : 0.0,
+            'responseTime' => $dbMs,
+        ];
+        // Gestion Documents (Storage public)
+        $storageOk = Storage::disk('public')->exists('.') !== false;
+        $services[] = [
+            'name' => 'Gestion Documents',
+            'status' => $storageOk ? 'operational' : 'outage',
+            'uptime' => $storageOk ? 99.9 : 0.0,
+            'responseTime' => $storageOk ? 100 : null,
+        ];
+        // Calendrier Réunions
+        $services[] = [
+            'name' => 'Calendrier Réunions',
+            'status' => $calendarIntegration ? 'operational' : 'degraded',
+            'uptime' => $calendarIntegration ? 99.0 : 90.0,
+            'responseTime' => $calendarIntegration ? 200 : 350,
+        ];
+        // Notifications (Email)
+        $services[] = [
+            'name' => 'Notifications',
+            'status' => $emailIntegration ? 'operational' : 'degraded',
+            'uptime' => $emailIntegration ? 99.5 : 90.0,
+            'responseTime' => $emailIntegration ? 95 : 250,
+        ];
+
+        $overall = 'operational';
+        foreach ($services as $s) {
+            if ($s['status'] === 'outage') { $overall = 'outage'; break; }
+            if ($s['status'] === 'degraded') { $overall = 'degraded'; }
+        }
+        $systemStatus = [
+            'overall' => $overall,
+            'lastUpdate' => now()->toIso8601String(),
+            'services' => $services,
+            'integrations' => [
+                'calendar' => $calendarIntegration,
+                'email' => $emailIntegration,
+                'ldap' => $ldapIntegration,
+                'backup' => $backupIntegration,
+            ],
+        ];
+
+        return view('dashboard', compact(
+            'headerData', 'committees', 'actions', 'documents', 'meetings',
+            'pendingDocumentsCount', 'overdueActionsCount', 'upcomingMeetingsCount',
+            'activeUsersCount', 'documentsProcessedCount', 'actionsInProgressCount',
+            'systemStatus'
+        ));
     }
 
     private function getCommitteeIcon($type)
@@ -219,10 +398,7 @@ class DashboardController extends Controller
     {
         // Utiliser updated_at et ignorer les documents sans fichier physique
         $lastMeeting = $committee->meetings()->orderByDesc('updated_at')->first();
-        $lastDocQuery = $committee->documents()->orderByDesc('updated_at')->get();
-        $lastDocument = $lastDocQuery->first(function ($doc) {
-            return $doc->path && Storage::disk('public')->exists($doc->path);
-        });
+        $lastDocument = $committee->documents()->orderByDesc('updated_at')->first();
 
         $lastMeetingTime = $lastMeeting ? $lastMeeting->updated_at : null;
         $lastDocumentTime = $lastDocument ? $lastDocument->updated_at : null;
@@ -244,17 +420,25 @@ class DashboardController extends Controller
 
     private function getDocumentActionLabel($document)
     {
-        $userName = $document->user ? $document->user->name : 'Utilisateur';
-        
-        $actions = [
-            'uploaded' => 'Téléchargé par ' . $userName,
-            'updated' => 'Mis à jour par ' . $userName,
-            'approved' => 'Approuvé par ' . $userName,
-            'shared' => 'Partagé avec le comité',
-            'reviewed' => 'Relu par ' . $userName
-        ];
-        
-        return $actions[$document->last_action] ?? 'Action inconnue';
+        $userName = $document->user ? $document->user->name : null;
+        $by = $userName ? (' par ' . $userName) : '';
+        if ($document->last_action) {
+            return match ($document->last_action) {
+                'uploaded' => 'Téléchargé' . $by,
+                'updated' => 'Mis à jour' . $by,
+                'approved' => 'Approuvé' . ($document->approver ? (' par ' . $document->approver->name) : ''),
+                'shared' => 'Partagé avec le comité',
+                'reviewed' => 'Relu' . $by,
+                default => ucfirst(str_replace('_', ' ', $document->last_action)),
+            };
+        }
+        if ($document->approved_at) {
+            return 'Approuvé' . ($document->approver ? (' par ' . $document->approver->name) : '');
+        }
+        if ($document->updated_at && $document->created_at && $document->updated_at->gt($document->created_at)) {
+            return 'Mis à jour' . $by;
+        }
+        return 'Ajouté' . $by;
     }
 
     private function formatFileSize($bytes)

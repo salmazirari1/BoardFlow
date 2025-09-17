@@ -137,6 +137,15 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/{committee}/document-categories', function(App\Models\Committee $committee) {
             // Calcule des catégories à partir des documents réels
             $docs = App\Models\Document::where('committee_id', $committee->id)->get();
+            // Si document_type est présent, on s'appuie dessus
+            if ($docs->contains(fn($d) => !empty($d->document_type))) {
+                $categories = [
+                    ['name' => "Les dossiers des comités", 'icon' => 'FileText', 'color' => 'text-blue-600', 'count' => $docs->where('document_type','dossier_comite')->count()],
+                    ['name' => 'PV', 'icon' => 'File', 'color' => 'text-blue-600', 'count' => $docs->where('document_type','pv')->count()],
+                    ['name' => 'Outils de gouvernance', 'icon' => 'Shield', 'color' => 'text-green-600', 'count' => $docs->where('document_type','outil_gouvernance')->count()],
+                ];
+                return response()->json(['categories' => $categories]);
+            }
             $name = fn($s) => strtolower($s ?? '');
             $categories = [];
             switch ($committee->type) {
@@ -166,10 +175,9 @@ Route::middleware(['auth'])->group(function () {
                     break;
                 default:
                     $categories = [
-                        ['name' => "Rapports d'audit", 'icon' => 'FileText', 'color' => 'text-blue-600', 'count' => $docs->filter(fn($d)=> str_contains($name($d->name), 'rapport') || str_contains($name($d->name), 'audit'))->count()],
-                        ['name' => 'Matrices de risques', 'icon' => 'AlertTriangle', 'color' => 'text-red-600', 'count' => $docs->filter(fn($d)=> str_contains($name($d->name), 'risque') || str_contains($name($d->name), 'matrice'))->count()],
-                        ['name' => 'Documents réglementaires', 'icon' => 'Shield', 'color' => 'text-green-600', 'count' => $docs->filter(fn($d)=> str_contains($name($d->name), 'réglementaire') || str_contains($name($d->name), 'conformité'))->count()],
-                        ['name' => 'Actions correctives', 'icon' => 'CheckSquare', 'color' => 'text-amber-600', 'count' => $docs->filter(fn($d)=> str_contains($name($d->name), 'corrective') || str_contains($name($d->name), 'action'))->count()],
+                        ['name' => "Les dossiers des comités", 'icon' => 'FileText', 'color' => 'text-blue-600', 'count' => $docs->filter(fn($d)=> str_contains($name($d->name), 'rapport') || str_contains($name($d->name), 'dossier') || str_contains($name($d->name), 'audit'))->count()],
+                        ['name' => 'PV', 'icon' => 'File', 'color' => 'text-blue-600', 'count' => $docs->filter(fn($d)=> str_contains($name($d->name), 'pv') || str_contains($name($d->name), 'procès') || str_contains($name($d->name), 'proces') || str_contains($name($d->name), 'verbaux'))->count()],
+                        ['name' => 'Outils de gouvernance', 'icon' => 'Shield', 'color' => 'text-green-600', 'count' => $docs->filter(fn($d)=> str_contains($name($d->name), 'réglementaire') || str_contains($name($d->name), 'reglementaire') || str_contains($name($d->name), 'conformité') || str_contains($name($d->name), 'conformite') || str_contains($name($d->name), 'charte') || str_contains($name($d->name), 'procédure') || str_contains($name($d->name), 'procedure'))->count()],
                     ];
             }
             return response()->json(['categories' => $categories]);
@@ -211,6 +219,8 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/meetings', [MeetingController::class, 'store'])->name('meetings.store');
     Route::get('/meetings/{meeting}', [MeetingController::class, 'show'])->name('meetings.show');
     Route::get('/meetings/{meeting}/view', [MeetingController::class, 'showPage'])->name('meetings.view');
+    // Page de préparation de réunion (utilisée par le dashboard)
+    Route::get('/meetings/{meeting}/prepare', [MeetingController::class, 'agenda'])->name('meetings.prepare');
 Route::get('/meetings/{meeting}/edit', [MeetingController::class, 'edit'])->name('meetings.edit');
     Route::put('/meetings/{meeting}', [MeetingController::class, 'update'])->name('meetings.update');
     Route::delete('/meetings/{meeting}', [MeetingController::class, 'destroy'])->name('meetings.destroy');
