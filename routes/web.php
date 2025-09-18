@@ -89,6 +89,9 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/{committee}/members', [App\Http\Controllers\CommitteeWorkspaceApiController::class, 'members'])->name('members');
         Route::get('/{committee}/workflow', [App\Http\Controllers\CommitteeWorkspaceApiController::class, 'workflow'])->name('workflow');
         Route::post('/{committee}/workflow/items', [App\Http\Controllers\CommitteeWorkspaceApiController::class, 'addWorkflowItem'])->name('workflow.items.store');
+        // Stats et réunions (réelles)
+        Route::get('/{committee}/stats', [App\Http\Controllers\CommitteeWorkspaceApiController::class, 'stats'])->name('stats');
+        Route::get('/{committee}/upcoming-meetings', [App\Http\Controllers\CommitteeWorkspaceApiController::class, 'upcomingMeetings'])->name('meetings.upcoming');
         // endpoints additionnels utilisés par le front
         Route::post('/{committee}/members', function(\Illuminate\Http\Request $request, App\Models\Committee $committee) {
             $data = $request->validate([

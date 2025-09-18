@@ -1358,7 +1358,7 @@ function loadTabContent() {
     }
 }
 // Fonctions pour charger le contenu de chaque onglet
-function loadOverviewContent(committee) {
+async function loadOverviewContent(committee) {
     console.log('=== DÉBUT loadOverviewContent ===');
     console.log('Committee:', committee);
     
@@ -1371,6 +1371,10 @@ function loadOverviewContent(committee) {
     console.log('Container trouvé:', container);
     
     // Métriques principales (CommitteeMetrics) - Données exactes de React
+    // Précharger les stats réelles pour composer 4 cartes sans workflow
+    try {
+        await fetchCommitteeStats(committee);
+    } catch (e) { console.warn('fetchCommitteeStats failed', e); }
     const metricsData = getMetricsData(committee);
     console.log('Métriques récupérées:', metricsData);
     
@@ -1407,10 +1411,67 @@ function loadOverviewContent(committee) {
     // Charger les documents (CommitteeDocuments)
     loadCommitteeDocumentsOverview(committee);
     
-    // Charger le workflow (WorkflowStages)
-    loadCommitteeWorkflowOverview(committee);
+    // Ajouter un encart "Prochaines réunions"
+    loadOverviewUpcomingMeetings(committee);
     
     console.log('=== FIN loadOverviewContent ===');
+}
+
+// Supprimé: loadOverviewRealStats (nous intégrons dans 4 cartes)
+
+async function loadOverviewUpcomingMeetings(committee) {
+    const target = document.getElementById('committee-documents-overview');
+    if (!target) return;
+    try {
+        const committeeId = await resolveCommitteeIdByType(committee);
+        if (!committeeId) return;
+        const res = await fetch(`/api/committee-workspaces/${committeeId}/upcoming-meetings`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        if (!res.ok) throw new Error('upcoming meetings fetch failed');
+        const data = await res.json();
+        // cache stats pour getMetricsData
+        const statsRes = await fetch(`/api/committee-workspaces/${committeeId}/stats`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        if (statsRes.ok) {
+            const statsData = await statsRes.json();
+            window.__committeeStats = window.__committeeStats || {};
+            window.__committeeStats[committee] = statsData;
+        }
+        const meetings = Array.isArray(data.meetings) ? data.meetings : [];
+        const list = meetings.map(m => `
+            <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                <div>
+                    <div class="font-medium text-sm text-gray-900">${m.title}</div>
+                    <div class="text-xs text-gray-500">${m.date} ${m.time ? '• ' + m.time : ''} ${m.location ? '• ' + m.location : ''}</div>
+                </div>
+                <span class="text-xs px-2 py-1 rounded-full border ${m.status === 'confirmed' ? 'bg-green-50 text-green-700 border-green-200' : 'bg-gray-50 text-gray-600 border-gray-200'}">${m.status || 'à venir'}</span>
+            </div>`).join('');
+        const html = `
+            <div class="bg-white border border-gray-200 rounded-lg p-6 mt-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-semibold text-lg text-gray-900">Prochaines réunions</h3>
+                </div>
+                ${meetings.length ? `<div class="space-y-2">${list}</div>` : `<div class="text-sm text-gray-500">Aucune réunion à venir.</div>`}
+            </div>`;
+        target.insertAdjacentHTML('beforeend', html);
+    } catch (e) {
+        console.warn('upcoming meetings overview failed', e);
+    }
+}
+
+// Charger et mettre en cache les stats du comité pour les métriques (documents/meetings/membres)
+async function fetchCommitteeStats(committee) {
+    try {
+        const committeeId = await resolveCommitteeIdByType(committee);
+        if (!committeeId) return null;
+        const res = await fetch(`/api/committee-workspaces/${committeeId}/stats`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        if (!res.ok) throw new Error('stats fetch failed');
+        const data = await res.json();
+        window.__committeeStats = window.__committeeStats || {};
+        window.__committeeStats[committee] = data;
+        return data;
+    } catch (e) {
+        console.warn('fetchCommitteeStats error', e);
+        return null;
+    }
 }
 // Fonction pour charger le contenu de l'onglet Documents
 async function loadDocumentsContent(committee) {
@@ -1424,7 +1485,21 @@ async function loadDocumentsContent(committee) {
     }
     
     const documentCategories = await getDocumentCategoriesExact(committee);
-    const recentDocuments = await getRecentDocumentsExact(committee);
+    // Charger les documents réels depuis l'API pour l'onglet Documents
+    const docs = await fetchCommitteeDocuments(committee);
+    window.documentData = (docs || []).map(d => ({
+        id: d.id,
+        name: d.name,
+        type: d.type,
+        size: d.size,
+        status: d.status,
+        author: d.author,
+        modified: d.modified || d.uploadDate,
+        uploadDate: d.uploadDate,
+        category: d.category || committee,
+        url: d.url || null,
+        folder: d.folder || null,
+    }));
     
     // Filtrer les documents par comité
     const committeeDocuments = (window.documentData || []).filter(doc => doc.category === committee);
@@ -1776,7 +1851,7 @@ async function loadWorkflowContent(committee) {
 }
 
 // Fonction pour charger le contenu de l'onglet Membres
-function loadMembersContent(committee) {
+async function loadMembersContent(committee) {
     console.log('=== DÉBUT loadMembersContent ===');
     console.log('Committee:', committee);
     
@@ -1791,7 +1866,16 @@ function loadMembersContent(committee) {
         window.membersViewMode = 'grid';
     }
     
-    // Récupérer les membres du comité
+    // Récupérer les membres du comité depuis l'API et mettre en cache local
+    try {
+        const fetchedMembers = await fetchCommitteeMembers(committee);
+        if (Array.isArray(fetchedMembers)) {
+            membersData[committee] = fetchedMembers;
+        }
+    } catch (e) {
+        console.error('Erreur lors du chargement des membres via API, fallback sur cache local:', e);
+    }
+
     const members = membersData[committee] || [];
     console.log('Membres récupérés:', members);
     
@@ -2533,6 +2617,9 @@ function generateMembersGrid(members) {
     const membersCards = members.map(member => {
         // Créer un avatar avec initiales comme fallback
         const avatarData = createInitialsAvatar(member.name);
+        const expertise = Array.isArray(member.expertise) ? member.expertise : [];
+        const permission = (member && member.permissions) ? member.permissions : mapRoleToPermission(member.role);
+        const lastActive = member && member.lastActive ? member.lastActive : null;
         
         return `
         <div class="bg-white border border-gray-200 rounded-lg p-6 hover:shadow-lg transition-shadow duration-200">
@@ -2551,9 +2638,9 @@ function generateMembersGrid(members) {
                         ${member.role}
                     </p>
                 </div>
-                <div class="w-6 h-6 flex items-center justify-center ${getMemberPermissionColor(member.permissions)}">
+                <div class="w-6 h-6 flex items-center justify-center ${getMemberPermissionColor(permission)}">
                     <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${getMemberPermissionIcon(member.permissions)}"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${getMemberPermissionIcon(permission)}"></path>
                     </svg>
                 </div>
             </div>
@@ -2570,31 +2657,25 @@ function generateMembersGrid(members) {
                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                     </svg>
-                    <span>${formatLastActive(member.lastActive)}</span>
+                    <span>${formatLastActive(lastActive)}</span>
                 </div>
                 
                 <div class="flex flex-wrap gap-1">
-                    ${member.expertise.slice(0, 2).map(skill => `
+                    ${expertise.slice(0, 2).map(skill => `
                         <span class="px-2 py-1 bg-gray-100 rounded text-xs text-gray-600">
                             ${skill}
                         </span>
                     `).join('')}
-                    ${member.expertise.length > 2 ? `
+                    ${expertise.length > 2 ? `
                         <span class="px-2 py-1 bg-gray-100 rounded text-xs text-gray-600">
-                            +${member.expertise.length - 2}
+                            +${expertise.length - 2}
                         </span>
                     ` : ''}
                 </div>
             </div>
             
-            <div class="mt-4 flex space-x-2">
-                <button onclick="sendMessageToMember(${member.id})" class="flex-1 px-3 py-1.5 text-xs font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors">
-                    <svg class="w-3 h-3 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
-                    </svg>
-                    Message
-                </button>
-                <button onclick="showMemberMenu(${member.id})" class="px-2 py-1.5 text-xs font-medium text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-md transition-colors">
+            <div class="mt-4 flex justify-end">
+                <button onclick="showMemberMenu(event, ${member.id})" class="px-2 py-1.5 text-xs font-medium text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-md transition-colors">
                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"></path>
                     </svg>
@@ -2612,6 +2693,9 @@ function generateMembersList(members) {
     const membersRows = members.map(member => {
         // Créer un avatar avec initiales comme fallback
         const avatarData = createInitialsAvatar(member.name);
+        const expertise = Array.isArray(member.expertise) ? member.expertise : [];
+        const permission = (member && member.permissions) ? member.permissions : mapRoleToPermission(member.role);
+        const lastActive = member && member.lastActive ? member.lastActive : null;
         
         return `
         <div class="p-4 hover:bg-gray-50 transition-colors duration-200 border-b border-gray-100 last:border-b-0">
@@ -2628,9 +2712,9 @@ function generateMembersList(members) {
                         <h3 class="font-semibold text-sm text-gray-900">
                             ${member.name}
                         </h3>
-                        <div class="w-4 h-4 flex items-center justify-center ${getMemberPermissionColor(member.permissions)}">
+                        <div class="w-4 h-4 flex items-center justify-center ${getMemberPermissionColor(permission)}">
                             <svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${getMemberPermissionIcon(member.permissions)}"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${getMemberPermissionIcon(permission)}"></path>
                             </svg>
                         </div>
                     </div>
@@ -2638,7 +2722,7 @@ function generateMembersList(members) {
                         ${member.role}
                     </p>
                     <div class="flex flex-wrap gap-1">
-                        ${member.expertise.map(skill => `
+                        ${expertise.map(skill => `
                             <span class="px-2 py-1 bg-gray-100 rounded text-xs text-gray-600">
                                 ${skill}
                             </span>
@@ -2648,15 +2732,10 @@ function generateMembersList(members) {
                 
                 <div class="text-right">
                     <p class="text-xs text-gray-500 mb-1">
-                        ${formatLastActive(member.lastActive)}
+                        ${formatLastActive(lastActive)}
                     </p>
                     <div class="flex items-center space-x-2">
-                        <button onclick="sendMessageToMember(${member.id})" class="p-1 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded transition-colors">
-                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
-                            </svg>
-                        </button>
-                        <button onclick="showMemberMenu(${member.id})" class="p-1 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded transition-colors">
+                        <button onclick="showMemberMenu(event, ${member.id})" class="p-1 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded transition-colors">
                             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"></path>
                             </svg>
@@ -2709,7 +2788,13 @@ function getMemberPermissionColor(permission) {
 }
 
 function formatLastActive(dateString) {
+    if (!dateString) {
+        return '—';
+    }
     const date = new Date(dateString);
+    if (isNaN(date.getTime())) {
+        return '—';
+    }
     const now = new Date();
     const diffInMinutes = Math.floor((now - date) / (1000 * 60));
     
@@ -2722,6 +2807,22 @@ function formatLastActive(dateString) {
             day: 'numeric', 
             month: 'short'
         });
+    }
+}
+
+// Mapper un rôle applicatif vers un niveau de permission d'affichage
+function mapRoleToPermission(role) {
+    switch ((role || '').toLowerCase()) {
+        case 'admin':
+            return 'full';
+        case 'advisor':
+        case 'committee_member':
+        case 'member':
+            return 'member';
+        case 'staff':
+            return 'member';
+        default:
+            return 'member';
     }
 }
 
@@ -2842,7 +2943,6 @@ function generateMemberId() {
     const maxId = allMembers.length > 0 ? Math.max(...allMembers.map(m => m.id)) : 0;
     return maxId + 1;
 }
-
 // Fonction pour obtenir un avatar par défaut
 function getDefaultAvatar() {
     // Utiliser des avatars générés par des services plus fiables
@@ -2903,39 +3003,18 @@ function getMetricsData(committee) {
     // Calculer le taux d'approbation
     const tauxApprobation = totalDocuments > 0 ? Math.round((documentsApprouves / totalDocuments) * 100) : 0;
     
-    // Obtenir les données du workflow pour ce comité
-    const committeeWorkflow = workflowData[committee];
-    const workflowStages = committeeWorkflow ? committeeWorkflow.stages : [];
-    
-    // Calculer les statistiques du workflow (basé sur la structure actuelle)
-    const totalWorkflowItems = workflowStages.reduce((total, stage) => {
-        return total + (stage.items || 0);
-    }, 0);
-    
-    // Simuler les éléments terminés/actifs/en attente basé sur le statut des étapes
-    const completedWorkflowItems = workflowStages.reduce((total, stage) => {
-        if (stage.status === 'completed') {
-            return total + (stage.items || 0);
-        }
-        return total;
-    }, 0);
-    
-    const activeWorkflowItems = workflowStages.reduce((total, stage) => {
-        if (stage.status === 'active') {
-            return total + (stage.items || 0);
-        }
-        return total;
-    }, 0);
-    
-    const pendingWorkflowItems = workflowStages.reduce((total, stage) => {
-        if (stage.status === 'pending') {
-            return total + (stage.items || 0);
-        }
-        return total;
-    }, 0);
-    
-    // Calculer le taux de progression du workflow
-    const tauxProgressionWorkflow = totalWorkflowItems > 0 ? Math.round((completedWorkflowItems / totalWorkflowItems) * 100) : 0;
+    // Workflow supprimé: neutraliser toutes les stats liées au workflow
+    const totalWorkflowItems = 0;
+    const completedWorkflowItems = 0;
+    const activeWorkflowItems = 0;
+    const pendingWorkflowItems = 0;
+    const tauxProgressionWorkflow = 0;
+
+    // Stats réelles préchargées (si disponibles)
+    const stats = window.__committeeStats && window.__committeeStats[committee] ? window.__committeeStats[committee] : null;
+    const approvalRate = stats ? parseInt(stats.documents.approvalRate || tauxApprobation) : tauxApprobation;
+    const upcomingMeetings = stats ? parseInt(stats.meetings.upcoming || 0) : 0;
+    const totalMembers = stats ? parseInt(stats.members.total || 0) : 0;
     
     // Définir les métriques selon le comité
     let metrics = [];
@@ -2960,19 +3039,19 @@ function getMetricsData(committee) {
                     color: 'text-green-600'
                 },
                 {
-                    label: 'Actions workflow',
-                    value: totalWorkflowItems.toString(),
-                    change: totalWorkflowItems > 0 ? `+${totalWorkflowItems}` : '0',
-                    trend: totalWorkflowItems > 0 ? 'up' : 'stable',
-                    icon: 'CheckSquare',
+                    label: 'Réunions à venir',
+                    value: upcomingMeetings.toString(),
+                    change: upcomingMeetings > 0 ? `+${upcomingMeetings}` : '0',
+                    trend: upcomingMeetings > 0 ? 'up' : 'stable',
+                    icon: 'Calendar',
                     color: 'text-amber-600'
                 },
                 {
-                    label: 'Progression workflow',
-                    value: `${tauxProgressionWorkflow}%`,
-                    change: tauxProgressionWorkflow > 50 ? `+${tauxProgressionWorkflow - 50}%` : `${tauxProgressionWorkflow - 50}%`,
-                    trend: tauxProgressionWorkflow > 50 ? 'up' : 'down',
-                    icon: 'TrendingUp',
+                    label: 'Membres',
+                    value: totalMembers.toString(),
+                    change: totalMembers > 0 ? `+${totalMembers}` : '0',
+                    trend: totalMembers > 0 ? 'up' : 'stable',
+                    icon: 'Users',
                     color: 'text-purple-600'
                 }
             ];
@@ -2997,18 +3076,18 @@ function getMetricsData(committee) {
                     color: 'text-blue-600'
                 },
                 {
-                    label: 'Workflows actifs',
-                    value: activeWorkflowItems.toString(),
-                    change: activeWorkflowItems > 0 ? `+${activeWorkflowItems}` : '0',
-                    trend: activeWorkflowItems > 0 ? 'up' : 'stable',
-                    icon: 'GitBranch',
+                    label: 'Réunions à venir',
+                    value: upcomingMeetings.toString(),
+                    change: upcomingMeetings > 0 ? `+${upcomingMeetings}` : '0',
+                    trend: upcomingMeetings > 0 ? 'up' : 'stable',
+                    icon: 'Calendar',
                     color: 'text-amber-600'
                 },
                 {
-                    label: 'Taux de conformité',
-                    value: `${tauxApprobation}%`,
-                    change: tauxApprobation > 50 ? `+${tauxApprobation - 50}%` : `${tauxApprobation - 50}%`,
-                    trend: tauxApprobation > 50 ? 'up' : 'down',
+                    label: 'Membres',
+                    value: totalMembers.toString(),
+                    change: totalMembers > 0 ? `+${totalMembers}` : '0',
+                    trend: totalMembers > 0 ? 'up' : 'stable',
                     icon: 'CheckCircle',
                     color: 'text-purple-600'
                 }
@@ -3026,26 +3105,26 @@ function getMetricsData(committee) {
                     color: 'text-purple-600'
                 },
                 {
-                    label: 'Progression',
-                    value: `${tauxProgressionWorkflow}%`,
-                    change: tauxProgressionWorkflow > 50 ? `+${tauxProgressionWorkflow - 50}%` : `${tauxProgressionWorkflow - 50}%`,
-                    trend: tauxProgressionWorkflow > 50 ? 'up' : 'down',
-                    icon: 'TrendingUp',
+                    label: 'Réunions à venir',
+                    value: upcomingMeetings.toString(),
+                    change: upcomingMeetings > 0 ? `+${upcomingMeetings}` : '0',
+                    trend: upcomingMeetings > 0 ? 'up' : 'stable',
+                    icon: 'Calendar',
                     color: 'text-green-600'
                 },
                 {
-                    label: 'Actions en cours',
-                    value: activeWorkflowItems.toString(),
-                    change: activeWorkflowItems > 0 ? `+${activeWorkflowItems}` : '0',
-                    trend: activeWorkflowItems > 0 ? 'up' : 'stable',
+                    label: 'Taux d\'approbation',
+                    value: `${approvalRate}%`,
+                    change: approvalRate > 50 ? `+${approvalRate - 50}%` : `${approvalRate - 50}%`,
+                    trend: approvalRate > 50 ? 'up' : 'down',
                     icon: 'Briefcase',
                     color: 'text-blue-600'
                 },
                 {
-                    label: 'Taux d\'approbation',
-                    value: `${tauxApprobation}%`,
-                    change: tauxApprobation > 50 ? `+${tauxApprobation - 50}%` : `${tauxApprobation - 50}%`,
-                    trend: tauxApprobation > 50 ? 'up' : 'down',
+                    label: 'Membres',
+                    value: totalMembers.toString(),
+                    change: totalMembers > 0 ? `+${totalMembers}` : '0',
+                    trend: totalMembers > 0 ? 'up' : 'stable',
                     icon: 'Flag',
                     color: 'text-amber-600'
                 }
@@ -3062,26 +3141,26 @@ function getMetricsData(committee) {
                     color: 'text-amber-600'
                 },
                 {
-                    label: 'En attente',
-                    value: pendingWorkflowItems.toString(),
-                    change: pendingWorkflowItems > 0 ? `+${pendingWorkflowItems}` : '0',
-                    trend: pendingWorkflowItems > 0 ? 'up' : 'stable',
+                    label: 'Réunions à venir',
+                    value: upcomingMeetings.toString(),
+                    change: upcomingMeetings > 0 ? `+${upcomingMeetings}` : '0',
+                    trend: upcomingMeetings > 0 ? 'up' : 'stable',
                     icon: 'Clock',
                     color: 'text-blue-600'
                 },
                 {
-                    label: 'Résolutions',
-                    value: completedWorkflowItems.toString(),
-                    change: completedWorkflowItems > 0 ? `+${completedWorkflowItems}` : '0',
-                    trend: completedWorkflowItems > 0 ? 'up' : 'stable',
+                    label: 'Taux d\'approbation',
+                    value: `${approvalRate}%`,
+                    change: approvalRate > 50 ? `+${approvalRate - 50}%` : `${approvalRate - 50}%`,
+                    trend: approvalRate > 50 ? 'up' : 'down',
                     icon: 'FileCheck',
                     color: 'text-green-600'
                 },
                 {
-                    label: 'Taux de participation',
-                    value: `${tauxProgressionWorkflow}%`,
-                    change: tauxProgressionWorkflow > 50 ? `+${tauxProgressionWorkflow - 50}%` : `${tauxProgressionWorkflow - 50}%`,
-                    trend: tauxProgressionWorkflow > 50 ? 'up' : 'down',
+                    label: 'Membres',
+                    value: totalMembers.toString(),
+                    change: totalMembers > 0 ? `+${totalMembers}` : '0',
+                    trend: totalMembers > 0 ? 'up' : 'stable',
                     icon: 'Users',
                     color: 'text-purple-600'
                 }
@@ -3346,7 +3425,6 @@ function getFileIcon(type) {
         default: return 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z';
     }
 }
-
 // Fonction pour obtenir les icônes de documents
 function getDocumentIcon(iconName) {
     const icons = {
@@ -3370,6 +3448,7 @@ function getDocumentIcon(iconName) {
     
     return icons[iconName] || icons['FileText'];
 }
+
 // Fonction pour charger le workflow dans la vue d'ensemble (exactement comme React)
 async function loadCommitteeWorkflowOverview(committee) {
     console.log('Loading workflow overview for committee:', committee);
@@ -3711,183 +3790,16 @@ function viewDocumentCategory(categoryName) {
     alert(`Affichage de la catégorie: ${categoryName}`);
 }
 function downloadDocument(documentId, event) {
-    console.log('Downloading document:', documentId);
-    
-    // Trouver le document
     const docItem = documentData.find(doc => doc.id === documentId);
-    if (!docItem) {
-        alert('Document non trouvé');
-        return;
-    }
-    
-    // Simuler un téléchargement avec feedback visuel
-    const downloadButton = event ? event.target.closest('button') : null;
-    let originalContent = '';
-    if (downloadButton) {
-        originalContent = downloadButton.innerHTML;
-        
-        // Changer le contenu du bouton pour montrer le téléchargement
-        downloadButton.innerHTML = `
-            <svg class="w-4 h-4 mr-2 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
-            </svg>
-            Téléchargement...
-        `;
-        downloadButton.disabled = true;
-    } else {
-        // Si pas de bouton, afficher un message de chargement
-        console.log('Téléchargement en cours...');
-    }
-    
-    // Simuler le temps de téléchargement
-    setTimeout(() => {
-        // Utiliser le vrai contenu du fichier si disponible
-        if (docItem.fileContent) {
-            console.log('Utilisation du vrai contenu du fichier');
-            
-            // Créer un lien de téléchargement avec le vrai contenu
-            const link = document.createElement('a');
-            link.href = docItem.fileContent; // Utiliser directement le contenu base64
-            link.download = docItem.originalFileName || docItem.name;
-            link.style.display = 'none';
-            
-            // Déclencher le téléchargement
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            
-        } else {
-            console.log('Aucun contenu de fichier trouvé, utilisation du contenu simulé');
-            
-            // Fallback: créer un contenu simulé si le vrai contenu n'est pas disponible
-            let fileContent = '';
-            let mimeType = 'text/plain';
-            let fileName = docItem.name;
-            
-            if (docItem.type === 'PDF') {
-                // Contenu PDF simulé
-                fileContent = `%PDF-1.4
-1 0 obj
-<<
-/Type /Catalog
-/Pages 2 0 R
->>
-endobj
-
-2 0 obj
-<<
-/Type /Pages
-/Kids [3 0 R]
-/Count 1
->>
-endobj
-
-3 0 obj
-<<
-/Type /Page
-/Parent 2 0 R
-/MediaBox [0 0 612 792]
-/Contents 4 0 R
->>
-endobj
-
-4 0 obj
-<<
-/Length 44
->>
-stream
-BT
-/F1 12 Tf
-72 720 Td
-(${docItem.name}) Tj
-ET
-endstream
-endobj
-
-xref
-0 5
-0000000000 65535 f 
-0000000009 00000 n 
-0000000058 00000 n 
-0000000115 00000 n 
-0000000204 00000 n 
-trailer
-<<
-/Size 5
-/Root 1 0 R
->>
-startxref
-297
-%%EOF`;
-                mimeType = 'application/pdf';
-            } else {
-                // Contenu texte par défaut
-                fileContent = `Document: ${docItem.name}
-Auteur: ${docItem.author}
-Date de modification: ${new Date(docItem.modified).toLocaleDateString('fr-FR')}
-Statut: ${docItem.status}
-Taille: ${docItem.size}
-
-CONTENU DU DOCUMENT
-
-Ceci est le contenu simulé du document "${docItem.name}".
-
-Informations complètes:
-- Titre: ${docItem.name}
-- Type: ${docItem.type}
-- Auteur: ${docItem.author}
-- Date de création: ${new Date(docItem.modified).toLocaleDateString('fr-FR')}
-- Statut: ${docItem.status}
-- Taille: ${docItem.size}
-- Description: ${docItem.description || 'Aucune description disponible'}
-- Catégorie: ${docItem.category || 'Non spécifiée'}
-- Priorité: ${docItem.priority || 'Non spécifiée'}
-
-Ce document a été généré automatiquement par le système de gestion documentaire de l'ANEP.`;
-            }
-            
-            // Créer un lien de téléchargement temporaire
-            const link = document.createElement('a');
-            link.href = `data:${mimeType};charset=utf-8,${encodeURIComponent(fileContent)}`;
-            link.download = fileName;
-            link.style.display = 'none';
-            
-            // Déclencher le téléchargement
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-        }
-        
-        // Restaurer le bouton si disponible
-        if (downloadButton && originalContent) {
-            downloadButton.innerHTML = originalContent;
-            downloadButton.disabled = false;
-        }
-        
-        // Notification de succès
-        console.log(`Document ${docItem.name} téléchargé avec succès`);
-        
-        // Afficher une notification de succès
-        const notification = document.createElement('div');
-        notification.className = 'fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-lg shadow-lg z-50';
-        notification.innerHTML = `
-            <div class="flex items-center space-x-2">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                </svg>
-                <span>Téléchargement terminé</span>
-            </div>
-        `;
-        document.body.appendChild(notification);
-        
-        // Supprimer la notification après 3 secondes
-        setTimeout(() => {
-            if (notification.parentNode) {
-                notification.parentNode.removeChild(notification);
-            }
-        }, 3000);
-        
-    }, 1000); // Simuler 1 seconde de téléchargement
+    if (!docItem) { alert('Document non trouvé'); return; }
+    if (docItem.url) { window.location.href = docItem.url; return; }
+    window.location.href = `/documents/${documentId}/download`;
+}
+function previewDocument(documentId) {
+    const docItem = documentData.find(doc => doc.id === documentId);
+    if (!docItem) { alert('Document non trouvé'); return; }
+    if (docItem.url) { window.open(docItem.url, '_blank'); return; }
+    window.open(`/documents/${documentId}/download`, '_blank');
 }
 function previewDocument(documentId) {
     console.log('Previewing document:', documentId);
@@ -4792,7 +4704,6 @@ function deleteWorkflowItem(itemId) {
     }
 }
 // ===== FONCTIONS POUR LES MODALS =====
-
 // Modal Ajouter Document
 function openAddDocumentModal() {
     console.log('Opening add document modal');
@@ -5288,7 +5199,6 @@ function styleStatusSelect(selectElement) {
         styleStatusSelect(this);
     });
 }
-
 async function editWorkflowStage(stageIndex) {
     console.log('Modifier étape:', stageIndex);
     
@@ -5780,7 +5690,6 @@ function loadAllDocumentsContent() {
     
     container.innerHTML = documentsHTML;
 }
-
 // ===== FONCTIONS POUR LA GESTION DES MEMBRES =====
 
 // Fonction pour éditer un membre
@@ -6081,7 +5990,7 @@ window.closeSendMessageModal = function() {
     }
 }
 
-window.submitSendMessage = function() {
+window.submitSendMessage = async function() {
     const form = document.getElementById('send-message-form');
     const formData = new FormData(form);
     
@@ -6099,19 +6008,43 @@ window.submitSendMessage = function() {
         return;
     }
     
-    // Simulation d'envoi de message
-    console.log('Message envoyé à:', member.name);
-    console.log('Sujet:', formData.get('subject'));
-    console.log('Contenu:', formData.get('content'));
-    
-    alert('Message envoyé avec succès !');
-    closeSendMessageModal();
+    // Appel API pour créer une notification + envoyer email
+    try {
+        const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        const res = await fetch('/notifications/create', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': csrf
+            },
+            body: JSON.stringify({
+                user_id: member.id,
+                type: 'system',
+                title: formData.get('subject'),
+                message: formData.get('content'),
+                priority: 'medium',
+                committee: selectedCommittee
+            })
+        });
+        if (!res.ok) throw new Error('Envoi échoué');
+        const data = await res.json();
+        console.log('Notification créée:', data);
+        alert('Message envoyé avec succès !');
+        closeSendMessageModal();
+    } catch (e) {
+        console.error('Erreur envoi message', e);
+        alert('Erreur lors de l\'envoi du message');
+    }
 }
 
 // Fonction pour afficher le menu d'un membre
-window.showMemberMenu = function(memberId) {
+window.showMemberMenu = function(evt, memberId) {
     console.log('showMemberMenu appelé avec memberId:', memberId);
     console.log('selectedCommittee:', selectedCommittee);
+    try { evt && evt.preventDefault && evt.preventDefault(); } catch(_) {}
+    try { evt && evt.stopPropagation && evt.stopPropagation(); } catch(_) {}
     console.log('membersData:', membersData);
     
     const member = (membersData[selectedCommittee] || []).find(m => m.id === memberId);
@@ -6132,12 +6065,6 @@ window.showMemberMenu = function(memberId) {
                     </svg>
                     Modifier
                 </button>
-                <button onclick="sendMessageToMember(${memberId})" class="flex items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                    <svg class="w-4 h-4 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
-                    </svg>
-                    Envoyer un message
-                </button>
                 <hr class="my-1">
                 <button onclick="deleteMember(${memberId})" class="flex items-center w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50">
                     <svg class="w-4 h-4 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -6154,17 +6081,34 @@ window.showMemberMenu = function(memberId) {
     
     // Ajouter le nouveau menu
     document.body.insertAdjacentHTML('beforeend', menuHTML);
+    const menu = document.getElementById(`member-menu-${memberId}`);
     
-    // Positionner le menu près du bouton qui l'a déclenché
-    const button = event.target.closest('button');
-    if (button) {
-        const rect = button.getBoundingClientRect();
-        const menu = document.getElementById(`member-menu-${memberId}`);
-        if (menu) {
-            menu.style.position = 'fixed';
-            menu.style.top = `${rect.bottom + window.scrollY}px`;
-            menu.style.left = `${rect.right - menu.offsetWidth + window.scrollX}px`;
+    // Positionner le menu près du bouton qui l'a déclenché ou à la position du clic
+    const button = (evt && evt.target) ? evt.target.closest('button') : null;
+    if (menu) {
+        // Forcer un reflow pour obtenir offsetWidth correct
+        void menu.offsetWidth;
+        menu.style.position = 'fixed';
+        let top = 0;
+        let left = 0;
+        if (button) {
+            const rect = button.getBoundingClientRect();
+            top = rect.bottom + 8; // 8px d'espacement
+            left = rect.right - menu.offsetWidth;
+        } else if (evt && (evt.clientX || evt.clientY)) {
+            top = (evt.clientY || 0) + 8;
+            left = (evt.clientX || 0) - (menu.offsetWidth || 160);
+        } else {
+            // Fallback: coin supérieur droit
+            top = 80;
+            left = window.innerWidth - (menu.offsetWidth || 160) - 24;
         }
+        // Contrainte aux bords de l'écran
+        top = Math.max(8, Math.min(top, window.innerHeight - menu.offsetHeight - 8));
+        left = Math.max(8, Math.min(left, window.innerWidth - (menu.offsetWidth || 160) - 8));
+        menu.style.top = `${top}px`;
+        menu.style.left = `${left}px`;
+        menu.style.zIndex = '9999';
     }
     
     // Fermer le menu quand on clique ailleurs
@@ -6191,7 +6135,6 @@ document.addEventListener('click', function(e) {
 });
 // Charger les données de calendrier au démarrage
 loadCalendarFromStorage();
-
 // Données du calendrier par comité (données par défaut)
 window.calendarData = {
     'audit': [

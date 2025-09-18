@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\UserNotification;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\UserMessageMail;
 
 class NotificationController extends Controller
 {
@@ -145,6 +148,26 @@ class NotificationController extends Controller
             'data' => $request->data ?? null
         ]);
         
+        // Envoi d'email au destinataire si possible
+        try {
+            $targetUser = User::find($request->user_id);
+            if ($targetUser && $targetUser->email) {
+                $senderName = optional(auth()->user())->name;
+                Mail::to($targetUser->email)->send(new UserMessageMail(
+                    $request->title,
+                    $request->message,
+                    $senderName,
+                    $request->committee
+                ));
+            }
+        } catch (\Throwable $e) {
+            // On loggue mais on ne bloque pas la réponse API
+            \Log::error('Notification email send failed', [
+                'user_id' => $request->user_id,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
         return response()->json([
             'success' => true,
             'notification' => $notification,

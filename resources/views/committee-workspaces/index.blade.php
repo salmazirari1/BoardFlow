@@ -421,15 +421,10 @@
                     <!-- Les métriques seront chargées dynamiquement -->
                 </div>
 
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="grid grid-cols-1 lg:grid-cols-1 gap-8">
                     <!-- Committee Documents -->
                     <div id="committee-documents-overview">
                         <!-- Les documents seront chargés dynamiquement -->
-                    </div>
-
-                    <!-- Workflow Stages -->
-                    <div id="committee-workflow-overview">
-                        <!-- Le workflow sera chargé dynamiquement -->
                     </div>
                 </div>
             </div>

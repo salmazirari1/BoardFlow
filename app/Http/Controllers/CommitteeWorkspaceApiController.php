@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\ActionItem;
 use App\Models\Meeting;
 use App\Models\MeetingParticipant;
+use Illuminate\Support\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Auth;
@@ -18,28 +19,63 @@ class CommitteeWorkspaceApiController extends Controller
     {
         $documents = Document::with(['folder', 'committee', 'user'])
             ->where('committee_id', $committee->id)
-            ->orderBy('updated_at', 'desc')
+            ->orderByDesc('updated_at')
             ->get()
-            // Désactiver le filtre disque pour éviter les 500 si stockage non configuré
-            // ->filter(function ($doc) {
-            //     return $doc->path && Storage::disk('public')->exists($doc->path);
-            // })
-            ->map(function ($doc) {
-                $publicUrl = $doc->path ? asset('storage/' . ltrim($doc->path, '/')) : null;
-                $type = $doc->type ?: strtolower(pathinfo($doc->name, PATHINFO_EXTENSION));
-                return [
-                    'id' => $doc->id,
-                    'name' => $doc->name,
-                    'type' => strtoupper($type ?: 'file'),
-                    'size' => (int) ($doc->size ?? 0),
-                    'status' => $doc->status ?? 'draft',
-                    'author' => $doc->author ?? optional($doc->user)->name,
-                    'modified' => optional($doc->updated_at)->toISOString(),
-                    'uploadDate' => optional($doc->created_at)->toISOString(),
-                    'url' => $publicUrl,
-                    'folder' => optional($doc->folder)->name,
-                    'category' => $committee->type, // pour compatibilité front
-                ];
+            ->map(function ($doc) use ($committee) {
+                try {
+                    $name = $doc->name;
+                    if (!$name) {
+                        $name = $doc->path ? basename($doc->path) : 'Document';
+                    }
+                    $rawType = $doc->type;
+                    if (!$rawType) {
+                        $ext = $name ? strtolower(pathinfo($name, PATHINFO_EXTENSION)) : null;
+                        $rawType = $ext ?: 'file';
+                    }
+                    $status = $doc->status ?? 'Brouillon';
+                    // Normaliser quelques statuts éventuels
+                    $status = match(strtolower($status)) {
+                        'draft' => 'Brouillon',
+                        'review', 'pending_approval', 'pending-approval' => 'En révision',
+                        'approved' => 'Approuvé',
+                        'rejected' => 'Rejeté',
+                        default => $status,
+                    };
+
+                    $publicUrl = $doc->path ? asset('storage/' . ltrim($doc->path, '/')) : null;
+
+                    return [
+                        'id' => (int) $doc->id,
+                        'name' => (string) $name,
+                        'type' => strtoupper($rawType ?: 'file'),
+                        'size' => (int) ($doc->size ?? 0),
+                        'status' => $status,
+                        'author' => $doc->author ?: (optional($doc->user)->name ?? ''),
+                        'modified' => optional($doc->updated_at)->toISOString(),
+                        'uploadDate' => optional($doc->created_at)->toISOString(),
+                        'url' => $publicUrl,
+                        'folder' => optional($doc->folder)->name,
+                        'category' => $committee->type ?? 'audit',
+                    ];
+                } catch (\Throwable $e) {
+                    \Log::warning('Document mapping failed', [
+                        'document_id' => $doc->id,
+                        'error' => $e->getMessage(),
+                    ]);
+                    return [
+                        'id' => (int) $doc->id,
+                        'name' => (string) ($doc->name ?: 'Document'),
+                        'type' => 'FILE',
+                        'size' => (int) ($doc->size ?? 0),
+                        'status' => (string) ($doc->status ?? 'Brouillon'),
+                        'author' => (string) ($doc->author ?: (optional($doc->user)->name ?? '')),
+                        'modified' => optional($doc->updated_at)->toISOString(),
+                        'uploadDate' => optional($doc->created_at)->toISOString(),
+                        'url' => null,
+                        'folder' => optional($doc->folder)->name,
+                        'category' => $committee->type ?? 'audit',
+                    ];
+                }
             })
             ->values();
 
@@ -72,6 +108,9 @@ class CommitteeWorkspaceApiController extends Controller
                 'role' => $user->role,
                 'status' => $user->is_active ? 'active' : 'inactive',
                 'committees' => $user->assigned_committees,
+                'lastActive' => optional($user->last_login_at)->toISOString()
+                    ?? optional($user->updated_at)->toISOString()
+                    ?? optional($user->created_at)->toISOString(),
             ];
         })->values();
 
@@ -144,6 +183,58 @@ class CommitteeWorkspaceApiController extends Controller
             'title' => 'Workflow du Comité',
             'stages' => $stageArray,
         ]);
+    }
+
+    public function stats(Request $request, Committee $committee)
+    {
+        $documentsCount = Document::where('committee_id', $committee->id)->count();
+        $documentsApproved = Document::where('committee_id', $committee->id)->where('status', 'approved')->count();
+        $documentsInReview = Document::where('committee_id', $committee->id)->whereIn('status', ['review','pending_approval','pending-approval'])->count();
+        $tauxApprobation = $documentsCount > 0 ? round(($documentsApproved / $documentsCount) * 100) : 0;
+
+        $meetingsTotal = Meeting::where('committee_id', $committee->id)->count();
+        $meetingsUpcoming = Meeting::where('committee_id', $committee->id)->whereDate('date', '>=', now()->toDateString())->count();
+
+        $members = User::whereJsonContains('assigned_committees', $committee->type)->count();
+
+        return response()->json([
+            'documents' => [
+                'total' => $documentsCount,
+                'approved' => $documentsApproved,
+                'inReview' => $documentsInReview,
+                'approvalRate' => $tauxApprobation,
+            ],
+            'meetings' => [
+                'total' => $meetingsTotal,
+                'upcoming' => $meetingsUpcoming,
+            ],
+            'members' => [
+                'total' => $members,
+            ],
+        ]);
+    }
+
+    public function upcomingMeetings(Request $request, Committee $committee)
+    {
+        $meetings = Meeting::withCount('participants')
+            ->where('committee_id', $committee->id)
+            ->whereDate('date', '>=', now()->toDateString())
+            ->orderBy('date')
+            ->limit(5)
+            ->get()
+            ->map(function ($m) {
+                return [
+                    'id' => $m->id,
+                    'title' => $m->title,
+                    'date' => optional($m->date)->toDateString(),
+                    'time' => $m->time,
+                    'location' => $m->location,
+                    'participants' => $m->participants_count ?? $m->participants_count,
+                    'status' => $m->status,
+                ];
+            })->values();
+
+        return response()->json(['meetings' => $meetings]);
     }
 
     public function addWorkflowItem(Request $request, Committee $committee)
