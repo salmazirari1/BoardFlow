@@ -819,7 +819,7 @@
                                                 <h4 class="font-semibold text-sm text-slate-800 mb-1 truncate" x-text="document.title"></h4>
                                             </div>
                                             
-                                            <template x-if="['pending_approval','pending-approval','review'].includes(document.status)">
+                                            <template x-if="!['approved','rejected'].includes(document.status)">
                                                 <div class="flex items-center space-x-1 ml-2">
                                                     <button
                                                         @click="approveDocument(document.id)"
@@ -1099,160 +1099,6 @@
             </div>
         </div>
     </div>
-        <!-- System Status Section - React Style -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
-            <!-- System Status Indicator -->
-            <div class="bg-white border border-gray-200 rounded-lg p-4 cursor-pointer hover:border-blue-800/50 transition-all duration-200" x-data='systemStatusIndicator(@json($systemStatus))' @click="handleStatusClick()">
-                <div class="flex items-center justify-between mb-4">
-                    <div class="flex items-center space-x-2">
-                        <!-- Operational icon -->
-                        <template x-if="systemStatus.overall === 'operational'">
-                            <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6-2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                            </svg>
-                        </template>
-                        <!-- Degraded icon -->
-                        <template x-if="systemStatus.overall === 'degraded'">
-                            <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
-                            </svg>
-                        </template>
-                        <!-- Outage icon -->
-                        <template x-if="systemStatus.overall === 'outage'">
-                            <svg class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                            </svg>
-                        </template>
-                        <!-- Maintenance icon -->
-                        <template x-if="systemStatus.overall === 'maintenance'">
-                            <svg class="w-5 h-5 text-sky-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                            </svg>
-                        </template>
-                        <h4 class="font-semibold text-sm text-slate-800">État du Système</h4>
-                    </div>
-                    <div class="px-2 py-1 rounded-full text-xs font-medium" :class="getStatusColor(systemStatus.overall) + ' bg-current/10'" x-text="getStatusLabel(systemStatus.overall)"></div>
-                </div>
-
-                <div class="space-y-2 mb-4">
-                    <template x-for="service in systemStatus.services.slice(0, 3)" :key="service.name">
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center space-x-2">
-                                <!-- Service Operational icon -->
-                                <template x-if="service.status === 'operational'">
-                                    <svg class="w-3 h-3 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6-2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                    </svg>
-                                </template>
-                                <!-- Service Degraded icon -->
-                                <template x-if="service.status === 'degraded'">
-                                    <svg class="w-3 h-3 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
-                                    </svg>
-                                </template>
-                                <!-- Service Outage icon -->
-                                <template x-if="service.status === 'outage'">
-                                    <svg class="w-3 h-3 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                    </svg>
-                                </template>
-                                <!-- Service Maintenance icon -->
-                                <template x-if="service.status === 'maintenance'">
-                                    <svg class="w-3 h-3 text-sky-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                                    </svg>
-                                </template>
-                                <span class="text-xs text-slate-800" x-text="service.name"></span>
-                            </div>
-                            <div class="flex items-center space-x-2">
-                                <span class="text-xs text-slate-500" x-text="formatUptime(service.uptime)"></span>
-                                <span class="text-xs text-slate-500" x-text="formatResponseTime(service.responseTime)"></span>
-                            </div>
-                        </div>
-                    </template>
-                </div>
-
-                <div class="flex items-center justify-between pt-3 border-t border-slate-200">
-                    <div class="flex items-center space-x-3">
-                        <template x-for="(status, key) in systemStatus.integrations" :key="key">
-                            <div class="flex items-center space-x-1">
-                                <!-- Integration Active icon -->
-                                <template x-if="status">
-                                    <svg class="w-3 h-3 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6-2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                    </svg>
-                                </template>
-                                <!-- Integration Inactive icon -->
-                                <template x-if="!status">
-                                    <svg class="w-3 h-3 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                    </svg>
-                                </template>
-                                <span class="text-xs text-slate-500 capitalize" x-text="key"></span>
-                            </div>
-                        </template>
-                    </div>
-                    <span class="text-xs text-slate-500" x-text="'MAJ: ' + formatTime(systemStatus.lastUpdate)"></span>
-                </div>
-            </div>
-
-            <!-- Integrations Status -->
-            <div class="bg-white border border-gray-200 rounded-lg p-4" x-data="{ stats: { activeUsers: @json($activeUsersCount), processedDocs: @json($documentsProcessedCount), actionsInProgress: @json($actionsInProgressCount) } }">
-                <div class="flex items-center justify-between mb-4">
-                    <h4 class="font-semibold text-sm text-gray-900">Intégrations</h4>
-                    <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
-                    </svg>
-                </div>
-                <div class="space-y-2">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs text-gray-900">Calendrier Outlook</span>
-                        <svg class="w-3 h-3 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                        </svg>
-                    </div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs text-gray-900">Active Directory</span>
-                        <svg class="w-3 h-3 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                        </svg>
-                    </div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs text-gray-900">Serveur Email</span>
-                        <svg class="w-3 h-3 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                        </svg>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Quick Stats -->
-            <div class="bg-white border border-gray-200 rounded-lg p-4">
-                <div class="flex items-center justify-between mb-4">
-                    <h4 class="font-semibold text-sm text-gray-900">Statistiques Rapides</h4>
-                    <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
-                    </svg>
-                </div>
-                <div class="space-y-2">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs text-gray-900">Utilisateurs actifs</span>
-                        <span class="text-xs text-blue-600 font-semibold" x-text="stats.activeUsers"></span>
-                    </div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs text-gray-900">Documents traités</span>
-                        <span class="text-xs text-green-600 font-semibold" x-text="stats.processedDocs"></span>
-                    </div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs text-gray-900">Actions en cours</span>
-                        <span class="text-xs text-yellow-600 font-semibold" x-text="stats.actionsInProgress"></span>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
     <!-- Les autres sections du dashboard suivront ici -->
 </div>
 
@@ -1268,10 +1114,10 @@ function updateDashboardForCommittee(committeeId) {
     
     // Mettre à jour l'indicateur visuel du comité sélectionné
     updateCommitteeIndicator(committeeId);
-    
-    // Déclencher un événement personnalisé pour notifier les autres composants
-    window.dispatchEvent(new CustomEvent('committeeChanged', { 
-        detail: { committeeId: committeeId } 
+
+    // Notifier les composants Alpine pour filtrage
+    window.dispatchEvent(new CustomEvent('committeeChanged', {
+        detail: { committeeId: committeeId }
     }));
 }
 
@@ -1633,6 +1479,8 @@ function committeeActivity() {
         },
         
         init() {
+            // Sync initial state
+            if (window.selectedCommittee) this.selectedCommittee = window.selectedCommittee;
             // Écouter les changements de comité depuis le sélecteur principal
             window.addEventListener('committeeChanged', (event) => {
                 this.selectedCommittee = event.detail.committeeId;
@@ -1719,22 +1567,27 @@ function documentActivity() {
         ],
         documents: @json($documents),
         get filteredDocuments() {
-            if (this.activeDocFilter === 'pending') {
-                return this.documents.filter(doc => ['review','pending_approval','pending-approval'].includes(doc.status));
-            }
-            if (this.activeDocFilter === 'recent') {
-                return this.documents.filter(doc => new Date() - new Date(doc.created_at || doc.uploadDate) < 24 * 60 * 60 * 1000);
-            }
-            return this.documents;
+            const base = (() => {
+                if (this.activeDocFilter === 'pending') {
+                    return this.documents.filter(doc => ['review','pending_approval','pending-approval'].includes(doc.status));
+                }
+                if (this.activeDocFilter === 'recent') {
+                    return this.documents.filter(doc => new Date() - new Date(doc.created_at || doc.uploadDate) < 24 * 60 * 60 * 1000);
+                }
+                return this.documents;
+            })();
+            const current = window.selectedCommittee || 'audit';
+            return base.filter(d => !d.committeeType || d.committeeType === current);
         },
         getDocFilteredCount(filter) {
+            const current = window.selectedCommittee || 'audit';
             if (filter === 'pending') {
-                return this.documents.filter(doc => ['review','pending_approval','pending-approval'].includes(doc.status)).length;
+                return this.documents.filter(doc => ['review','pending_approval','pending-approval'].includes(doc.status) && (!doc.committeeType || doc.committeeType === current)).length;
             }
             if (filter === 'recent') {
-                return this.documents.filter(doc => new Date() - new Date(doc.created_at || doc.uploadDate) < 24 * 60 * 60 * 1000).length;
+                return this.documents.filter(doc => (new Date() - new Date(doc.created_at || doc.uploadDate) < 24 * 60 * 60 * 1000) && (!doc.committeeType || doc.committeeType === current)).length;
             }
-            return this.documents.length;
+            return this.documents.filter(doc => (!doc.committeeType || doc.committeeType === current)).length;
         },
         formatTimestamp(ts) {
             const raw = ts || (this.created_at || this.uploadDate);
@@ -1745,11 +1598,57 @@ function documentActivity() {
             if (diff < 1440) return `Il y a ${Math.floor(diff/60)}h`;
             return date.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
         },
-        approveDocument(docId) {
-            window.location.href = '{{ route('documents.index') }}';
+        async approveDocument(docId) {
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            try {
+                const res = await fetch(`/documents/${docId}/approve`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': token || '',
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({})
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || data?.success === false) throw new Error(data?.message || 'Erreur approbation');
+                const idx = this.documents.findIndex(d => d.id === docId);
+                if (idx !== -1) {
+                    this.documents[idx].status = 'approved';
+                    this.documents[idx].lastAction = 'approved';
+                    this.documents[idx].actionLabel = 'Approuvé';
+                    this.documents[idx].timestamp = new Date().toISOString();
+                }
+            } catch (e) {
+                alert("Échec de l'approbation: " + (e?.message || 'Erreur inconnue'));
+            }
         },
-        rejectDocument(docId) {
-            window.location.href = '{{ route('documents.index') }}';
+        async rejectDocument(docId) {
+            const reason = window.prompt('Raison du rejet ?');
+            if (!reason) return;
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            try {
+                const res = await fetch(`/documents/${docId}/reject`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': token || '',
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ reason })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || data?.success === false) throw new Error(data?.message || 'Erreur rejet');
+                const idx = this.documents.findIndex(d => d.id === docId);
+                if (idx !== -1) {
+                    this.documents[idx].status = 'rejected';
+                    this.documents[idx].lastAction = 'rejected';
+                    this.documents[idx].actionLabel = 'Rejeté';
+                    this.documents[idx].timestamp = new Date().toISOString();
+                }
+            } catch (e) {
+                alert('Échec du rejet: ' + (e?.message || 'Erreur inconnue'));
+            }
         },
         viewAllDocuments() {
             window.location.href = '{{ route('documents.index') }}';

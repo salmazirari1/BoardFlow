@@ -1887,7 +1887,7 @@ async function loadMembersContent(committee) {
 }
 
 // Fonction pour charger le contenu de l'onglet Calendrier
-function loadCalendarContent(committee) {
+async function loadCalendarContent(committee) {
     console.log('=== DÉBUT loadCalendarContent ===');
     console.log('Committee:', committee);
     
@@ -1899,9 +1899,50 @@ function loadCalendarContent(committee) {
     
     console.log('Container trouvé:', container);
     
-    // Récupérer les événements du comité
-    const events = calendarData[committee] || [];
-    console.log('Événements récupérés:', events);
+    // Récupérer les événements du comité depuis l'API (réel), fallback localStorage
+    let events = [];
+    try {
+        const committeeId = await resolveCommitteeIdByType(committee);
+        if (committeeId) {
+            // Calculer la plage visible (mois courant affiché)
+            const month = (typeof currentCalendarMonth !== 'undefined') ? currentCalendarMonth : new Date().getMonth();
+            const year = (typeof currentCalendarYear !== 'undefined') ? currentCalendarYear : new Date().getFullYear();
+            const from = new Date(year, month, 1);
+            const to = new Date(year, month + 1, 0);
+            const qs = new URLSearchParams({
+                from: from.toISOString().slice(0,10),
+                to: to.toISOString().slice(0,10)
+            }).toString();
+            const res = await fetch(`/api/committee-workspaces/${committeeId}/meetings?${qs}`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            if (res.ok) {
+                const data = await res.json();
+                const apiMeetings = Array.isArray(data.meetings) ? data.meetings : [];
+                events = apiMeetings.map(m => ({
+                    id: m.id,
+                    title: m.title,
+                    start: m.start || (m.date ? `${m.date}T${(m.time || '00:00')}:00` : null),
+                    end: m.end || null,
+                    location: m.location || '',
+                    type: 'meeting'
+                })).filter(e => !!e.start);
+            }
+        }
+    } catch (e) {
+        console.warn('Chargement des réunions API échoué, fallback local', e);
+    }
+
+    // Fallback sur les données locales si API vide
+    if (!events.length) {
+        events = (calendarData[committee] || []).map(e => ({
+            id: e.id,
+            title: e.title,
+            start: e.start,
+            end: e.end || null,
+            location: e.location || '',
+            type: e.type || 'meeting'
+        })).filter(e => !!e.start);
+    }
+    console.log('Événements récupérés (final):', events);
     
     // Générer le HTML du calendrier
     const calendarHTML = generateCalendarHTML(events, committee);
@@ -2353,7 +2394,7 @@ function openAddEventModal(dateString = null, existingEvent = null) {
                         <label for="event-attendees" class="block text-sm font-medium text-gray-700 mb-2">Participants</label>
                         <select id="event-attendees" name="attendees" multiple
                                 class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-                            ${loadMembersForEventSelect(existingEvent ? existingEvent.attendees : [])}
+                            <option disabled>Chargement des participants...</option>
                         </select>
                         <p class="text-xs text-gray-500 mt-1">Maintenez Ctrl (ou Cmd) pour sélectionner plusieurs participants</p>
                     </div>
@@ -2385,6 +2426,12 @@ function openAddEventModal(dateString = null, existingEvent = null) {
             titleInput.focus();
         }
     }, 100);
+
+    // Peupler le sélecteur des participants avec des données réelles
+    const preselected = (existingEvent && Array.isArray(existingEvent.attendees)) ? existingEvent.attendees : [];
+    populateEventAttendeesOptions(preselected).catch(() => {
+        // en cas d'erreur, laisser vide
+    });
 }
 
 function closeAddEventModal() {
@@ -2400,6 +2447,26 @@ function loadMembersForEventSelect(existingAttendees = []) {
         const isSelected = existingAttendees.includes(member.id) ? 'selected' : '';
         return `<option value="${member.id}" ${isSelected}>${member.name} - ${member.role}</option>`;
     }).join('');
+}
+
+// Assure que les membres réels du comité sont chargés et peuple le select
+async function populateEventAttendeesOptions(existingAttendees = []) {
+    try {
+        const select = document.getElementById('event-attendees');
+        if (!select) return;
+        // Charger depuis l'API si nécessaire
+        if (!membersData[selectedCommittee] || !Array.isArray(membersData[selectedCommittee]) || membersData[selectedCommittee].length === 0) {
+            const members = await fetchCommitteeMembers(selectedCommittee);
+            membersData[selectedCommittee] = members;
+        }
+        const optionsHtml = loadMembersForEventSelect(existingAttendees);
+        select.innerHTML = optionsHtml || '<option disabled>Aucun membre trouvé</option>';
+    } catch (e) {
+        const select = document.getElementById('event-attendees');
+        if (select) {
+            select.innerHTML = '<option disabled>Erreur de chargement des membres</option>';
+        }
+    }
 }
 
 function submitAddEvent() {

@@ -348,15 +348,10 @@
                                         </div>
                                     </div>
                                     <div class="flex items-center space-x-2">
-                                        <span class="inline-flex items-center space-x-1 px-2 py-1 rounded-full text-xs" :class="getParticipantStatusColor(participant.status)">
-                                            <svg class="w-2 h-2" fill="currentColor" viewBox="0 0 8 8">
-                                                <circle cx="4" cy="4" r="3"></circle>
-                                            </svg>
-                                            <span x-text="translateParticipantStatus(participant.status)"></span>
-                                        </span>
+                                        
                                         <button @click="deleteParticipant(participant.id)" class="p-1 text-[#64748B] hover:text-[#EF4444] transition-colors">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1 1h-4a1 1 0 00-1 1v3M4 7h16"></path>
                                             </svg>
                                         </button>
                                     </div>
@@ -421,12 +416,7 @@
  
                     <!-- Actions -->
                     <div class="flex items-center space-x-2 pt-4 border-t border-gray-200">
-                        <button @click="sendInvitations()" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 flex items-center space-x-2">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
-                            </svg>
-                            <span>Envoyer invitations</span>
-                        </button>
+                        
                         <button @click="duplicateMeeting()" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 flex items-center space-x-2">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
@@ -435,7 +425,7 @@
                         </button>
                         <button @click="deleteMeeting()" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-red-600 hover:text-red-700 flex items-center space-x-2">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1 1h-4a1 1 0 00-1 1v3M4 7h16"></path>
                             </svg>
                             <span>Supprimer</span>
                         </button>
@@ -861,12 +851,7 @@
                                             <span x-show="getDaysUntilDue(action.dueDate) < 0" class="text-red-600 font-medium" x-text="`(${Math.abs(getDaysUntilDue(action.dueDate))} jours de retard)`"></span>
                                             <span x-show="getDaysUntilDue(action.dueDate) >= 0 && getDaysUntilDue(action.dueDate) <= 3" class="text-orange-600 font-medium" x-text="`(${getDaysUntilDue(action.dueDate)} jours restants)`"></span>
                                         </span>
-                                        <span class="flex items-center space-x-1">
-                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
-                                            </svg>
-                                            <span x-text="`${action.comments} commentaires`"></span>
-                                        </span>
+                                        
                                         <span class="flex items-center space-x-1">
                                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"></path>
@@ -892,7 +877,9 @@
 
                                 <!-- Assignee Avatar -->
                                 <div class="flex-shrink-0">
-                                    <img :src="action.assigneeAvatar" :alt="getAssigneeName(action)" class="w-10 h-10 rounded-full object-cover">
+                                    <div class="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center text-sm font-semibold">
+                                        <span x-text="(getAssigneeName(action) || 'U').charAt(0).toUpperCase()"></span>
+                                    </div>
                                 </div>
 
                                 <!-- Actions -->
@@ -902,14 +889,10 @@
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
                                         </svg>
                                     </button>
-                                    <button @click="openActionComments(action)" class="p-1.5 text-text-secondary hover:text-text-primary transition-colors">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
-                                        </svg>
-                                    </button>
+                                    
                                     <button @click="deleteAction(action.id)" class="p-1.5 text-text-secondary hover:text-error transition-colors">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1 1h-4a1 1 0 00-1 1v3M4 7h16"></path>
                                         </svg>
                                     </button>
                                 </div>
@@ -1379,8 +1362,19 @@ function calendarData(meetings, actionItems = []) {
                     }
                 }
             }
-            if (!this.selectedMeeting) return;
-            
+            // Valeurs par défaut / validation front
+            if (!this.newParticipant.role || String(this.newParticipant.role).trim() === '') {
+                this.newParticipant.role = 'Membre';
+            }
+            if (!this.newParticipant.name || String(this.newParticipant.name).trim() === '') {
+                this.newParticipant.name = (this.newParticipant.email || '').split('@')[0] || 'Participant';
+            }
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!this.newParticipant.email || !emailRegex.test(this.newParticipant.email)) {
+                alert('Email invalide');
+                return;
+            }
+
             try {
                 const response = await fetch(`/meetings/${this.selectedMeeting.id}/participants`, {
                     method: 'POST',
@@ -1389,33 +1383,40 @@ function calendarData(meetings, actionItems = []) {
                         'Accept': 'application/json',
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
                     },
-                    body: JSON.stringify(this.newParticipant)
+                    body: JSON.stringify({
+                        name: this.newParticipant.name,
+                        email: this.newParticipant.email,
+                        role: this.newParticipant.role,
+                        is_required: !!this.newParticipant.is_required,
+                        user_id: this.newParticipant.user_id || null
+                    })
                 });
 
                 if (!response.ok) {
-                    const errorText = await response.text();
-                    console.error('Participant add failed:', errorText);
-                    alert('Erreur lors de l\'ajout du participant');
+                    let msg = 'Erreur lors de l\'ajout du participant';
+                    try {
+                        const err = await response.json();
+                        if (err?.message) msg = `${msg}: ${err.message}`;
+                        else if (err?.errors) msg = `${msg}: ${Object.values(err.errors).flat().join(' | ')}`;
+                    } catch (_) {
+                        const txt = await response.text().catch(()=> '');
+                        if (txt) msg = `${msg}: ${txt.substring(0,140)}`;
+                    }
+                    alert(msg);
                     return;
                 }
 
-                let payload;
-                try {
-                    payload = await response.json();
-                } catch (e) {
-                    const text = await response.text();
-                    console.error('Invalid JSON participant response:', text);
-                    alert('Réponse invalide du serveur (participant)');
-                    return;
-                }
+                const payload = await response.json();
                 const participant = payload.participant || payload;
-                if (this.selectedMeeting && this.selectedMeeting.participants) {
+                if (this.selectedMeeting) {
+                    if (!Array.isArray(this.selectedMeeting.participants)) this.selectedMeeting.participants = [];
                     this.selectedMeeting.participants.push(participant);
                 }
-                this.newParticipant = { name: '', email: '', role: '', is_required: false };
+                this.newParticipant = { name: '', email: '', role: 'Membre', is_required: false };
                 this.showParticipantModal = false;
             } catch (error) {
                 console.error('Erreur lors de l\'ajout du participant:', error);
+                alert('Erreur réseau lors de l\'ajout du participant');
             }
         },
 
@@ -1551,26 +1552,7 @@ function calendarData(meetings, actionItems = []) {
             }
         },
 
-        async sendInvitations() {
-            if (!this.selectedMeeting) return;
-            
-            if (!confirm('Envoyer les invitations pour cette réunion ?')) return;
-            
-            try {
-                const response = await fetch(`/meetings/${this.selectedMeeting.id}/send-invitations`, {
-                    method: 'POST',
-                    headers: {
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                    }
-                });
-
-                if (response.ok) {
-                    alert('Invitations envoyées avec succès');
-                }
-            } catch (error) {
-                console.error('Erreur lors de l\'envoi des invitations:', error);
-            }
-        },
+        
 
         async duplicateMeeting() {
             if (!this.selectedMeeting) return;
@@ -1768,7 +1750,7 @@ function calendarData(meetings, actionItems = []) {
 
         openParticipantModal() {
             this.showParticipantModal = true;
-            this.newParticipant = { name: '', email: '', role: '', is_required: false };
+            this.newParticipant = { name: '', email: '', role: 'Membre', is_required: false };
         },
 
         openDocumentModal() {
@@ -1873,29 +1855,7 @@ function calendarData(meetings, actionItems = []) {
             }
         },
 
-        async sendInvitations() {
-            if (!this.selectedMeeting) return;
-            
-            try {
-                const response = await fetch(`/meetings/${this.selectedMeeting.id}/send-invitations`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                    }
-                });
-
-                if (response.ok) {
-                    alert('Invitations envoyées avec succès !');
-                } else {
-                    const error = await response.json();
-                    alert('Erreur lors de l\'envoi des invitations: ' + error.message);
-                }
-            } catch (error) {
-                console.error('Erreur lors de l\'envoi des invitations:', error);
-                alert('Erreur lors de l\'envoi des invitations');
-            }
-        },
+        
 
         async deleteMeeting() {
             if (!this.selectedMeeting) return;

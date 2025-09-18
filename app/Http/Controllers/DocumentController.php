@@ -48,6 +48,14 @@ class DocumentController extends Controller
                     $status = 'review';
                 }
 
+                // Déterminer le propriétaire (user lié sinon auteur texte)
+                $owner = null;
+                if ($doc->user) {
+                    $owner = [ 'id' => $doc->user->id, 'name' => $doc->user->name ];
+                } elseif (!empty($doc->author)) {
+                    $owner = [ 'id' => null, 'name' => $doc->author ];
+                }
+
                 return [
                     'id' => $doc->id,
                     'name' => $doc->name,
@@ -67,7 +75,7 @@ class DocumentController extends Controller
                     'tags' => $doc->tags,
                     'path' => $doc->path,
                     'url' => $publicUrl,
-                    'owner' => $doc->user ? [ 'id' => $doc->user->id, 'name' => $doc->user->name ] : null,
+                    'owner' => $owner,
                 ];
             });
 
@@ -234,6 +242,33 @@ class DocumentController extends Controller
             'message' => "Document partagé avec succès avec {$email}"
         ]);
     }
+
+    /**
+     * Retourne les permissions effectives de l'utilisateur courant sur le document.
+     */
+    public function permissions(Document $document)
+    {
+        $user = Auth::user();
+        $committeeType = optional($document->committee)->type;
+
+        // Règles simples basées sur le modèle User actuel
+        $canView = $user?->isAdmin() || ($committeeType ? $user?->hasCommitteeAccess($committeeType) : true);
+        $canDownload = $canView; // même règle de base
+        $canEdit = $user?->isAdmin() || $user?->hasPermission('document_management') || ($document->user_id && $document->user_id === $user?->id);
+        $canShare = $user?->isAdmin() || $user?->hasPermission('document_management') || $user?->hasPermission('document_access');
+
+        return response()->json([
+            'documentId' => $document->id,
+            'committee' => $committeeType,
+            'role' => $user?->role,
+            'capabilities' => [
+                'view' => (bool) $canView,
+                'download' => (bool) $canDownload,
+                'edit' => (bool) $canEdit,
+                'share' => (bool) $canShare,
+            ],
+        ]);
+    }
     
     public function update(Request $request, Document $document)
     {
@@ -259,6 +294,28 @@ class DocumentController extends Controller
         
         return redirect()->route('documents.index')
             ->with('success', 'Document mis à jour avec succès');
+    }
+
+    public function destroy(Document $document)
+    {
+        try {
+            // Vérifier permissions simples: admin, gestion doc, ou propriétaire
+            $user = Auth::user();
+            if (!($user?->isAdmin() || $user?->hasPermission('document_management') || $document->user_id === $user?->id)) {
+                return response()->json(['success' => false, 'message' => 'Non autorisé'], 403);
+            }
+
+            // Supprimer le fichier du stockage si présent
+            if ($document->path && Storage::disk('public')->exists($document->path)) {
+                Storage::disk('public')->delete($document->path);
+            }
+            $document->delete();
+
+            return response()->json(['success' => true]);
+        } catch (\Throwable $e) {
+            Log::error('Erreur suppression document', ['id' => $document->id, 'error' => $e->getMessage()]);
+            return response()->json(['success' => false, 'message' => 'Erreur lors de la suppression'], 500);
+        }
     }
     
     public function approve(Request $request, $documentId)

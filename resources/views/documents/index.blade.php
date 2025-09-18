@@ -288,52 +288,83 @@ function formatDate($dateString) {
                     </div>
                 </div>
 
-                <!-- Grid View -->
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                    <template x-for="document in filteredDocuments" :key="document.id">
-                        <div class="bg-card border border-border rounded-lg p-4 hover:elevation-1 transition-smooth cursor-pointer" @click="selectDocument(document)">
-                            <div class="flex items-start justify-between mb-3">
-                                <div class="w-10 h-10 bg-muted rounded-lg flex items-center justify-center">
-                                    <svg class="w-5 h-5 text-text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="getFileIcon(document.type)"></path>
-                                    </svg>
-                                </div>
-                                <div class="flex items-center space-x-2">
-                                    <input type="checkbox" class="rounded border-border" x-model="selectedDocuments" :value="document.id" @click.stop>
-                                    <button class="text-text-secondary hover:text-text-primary p-1" @click.stop>
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"></path>
+                <!-- Grid/List View -->
+                <template x-if="view === 'grid'">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                        <template x-for="document in filteredDocuments" :key="document.id">
+                            <div class="bg-card border border-border rounded-lg p-4 hover:elevation-1 transition-smooth cursor-pointer" @click="selectDocument(document)">
+                                <div class="flex items-start justify-between mb-3">
+                                    <div class="w-10 h-10 bg-muted rounded-lg flex items-center justify-center">
+                                        <svg class="w-5 h-5 text-text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="getFileIcon(document.type)"></path>
                                         </svg>
-                                    </button>
+                                    </div>
+                                    <div class="flex items-center space-x-2">
+                                        <input type="checkbox" class="rounded border-border" x-model="selectedDocuments" :value="document.id" @click.stop>
+                                        <div class="relative" @click.outside="openMenuId === document.id ? openMenuId = null : null">
+                                            <button class="text-text-secondary hover:text-text-primary p-1" @click.stop="openMenuId = (openMenuId === document.id ? null : document.id)">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"></path>
+                                                </svg>
+                                            </button>
+                                            <div x-show="openMenuId === document.id" class="absolute right-0 mt-2 w-36 bg-popover border border-border rounded shadow z-10" style="display:none;" x-transition>
+                                                <button class="w-full text-left px-3 py-2 text-sm hover:bg-muted" @click.stop="confirmDelete(document)">Supprimer</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <h3 class="font-body font-medium text-sm text-text-primary mb-2 line-clamp-2" x-text="document.name"></h3>
+                                <div class="space-y-2 mb-3">
+                                    <div class="flex items-center justify-between text-xs">
+                                        <span class="font-caption text-text-secondary">Comité</span>
+                                        <span class="px-2 py-1 bg-muted rounded font-caption text-text-secondary" x-text="document.committee"></span>
+                                    </div>
+                                    <div class="flex items-center justify-between text-xs">
+                                        <span class="font-caption text-text-secondary">Taille</span>
+                                        <span class="font-data text-text-secondary" x-text="formatFileSize(document.size)"></span>
+                                    </div>
+                                    <div class="flex items-center justify-between text-xs">
+                                        <span class="font-caption text-text-secondary">Version</span>
+                                        <span class="font-data text-text-secondary" x-text="'v' + document.version"></span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="px-2 py-1 rounded text-xs font-caption" :class="getStatusColor(document.status)" x-text="getStatusLabel(document.status)"></span>
+                                    <span class="text-xs font-data text-text-secondary" x-text="formatDate(document.uploadDate)"></span>
                                 </div>
                             </div>
-                            
-                            <h3 class="font-body font-medium text-sm text-text-primary mb-2 line-clamp-2" x-text="document.name"></h3>
-                            
-                            <div class="space-y-2 mb-3">
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="font-caption text-text-secondary">Comité</span>
-                                    <span class="px-2 py-1 bg-muted rounded font-caption text-text-secondary" x-text="document.committee"></span>
-                                </div>
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="font-caption text-text-secondary">Taille</span>
-                                    <span class="font-data text-text-secondary" x-text="formatFileSize(document.size)"></span>
-                                </div>
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="font-caption text-text-secondary">Version</span>
-                                    <span class="font-data text-text-secondary" x-text="'v' + document.version"></span>
-                                </div>
-                            </div>
-                            
-                            <div class="flex items-center justify-between mb-3">
-                                <span class="px-2 py-1 rounded text-xs font-caption" :class="getStatusColor(document.status)" x-text="getStatusLabel(document.status)"></span>
-                                <span class="text-xs font-data text-text-secondary" x-text="formatDate(document.uploadDate)"></span>
-                            </div>
-                            
-                            <!-- Per-item approval actions removed (legacy pending_approval flow) -->
+                        </template>
+                    </div>
+                </template>
+
+                <template x-if="view === 'list'">
+                    <div class="divide-y divide-border bg-card border border-border rounded-lg">
+                        <div class="grid grid-cols-12 px-4 py-2 text-xs text-text-secondary">
+                            <div class="col-span-6">Nom</div>
+                            <div class="col-span-2">Type</div>
+                            <div class="col-span-2">Taille</div>
+                            <div class="col-span-2 text-right">Ajouté</div>
                         </div>
-                    </template>
-                </div>
+                        <template x-for="document in filteredDocuments" :key="document.id">
+                            <div class="grid grid-cols-12 px-4 py-3 hover:bg-muted/50 cursor-pointer" @click="selectDocument(document)">
+                                <div class="col-span-6 flex items-center gap-3 min-w-0">
+                                    <div class="w-8 h-8 bg-muted rounded flex items-center justify-center flex-shrink-0">
+                                        <svg class="w-4 h-4 text-text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="getFileIcon(document.type)"></path>
+                                        </svg>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="text-sm font-medium text-text-primary truncate" x-text="document.name"></div>
+                                        <div class="text-xs text-text-secondary truncate" x-text="'Comité: ' + (document.committee_name || document.committee)"></div>
+                                    </div>
+                                </div>
+                                <div class="col-span-2 text-xs text-text-secondary uppercase" x-text="document.type"></div>
+                                <div class="col-span-2 text-xs text-text-secondary" x-text="formatFileSize(document.size)"></div>
+                                <div class="col-span-2 text-xs text-text-secondary text-right" x-text="formatDate(document.uploadDate)"></div>
+                            </div>
+                        </template>
+                    </div>
+                </template>
 
                 <!-- No Documents Message -->
                 <div x-show="filteredDocuments.length === 0" class="text-center py-12">
@@ -348,7 +379,8 @@ function formatDate($dateString) {
 
         <!-- Right Panel - Document Preview -->
         <div class="w-96 flex-shrink-0">
-            <div x-show="previewDocument" class="h-full flex flex-col bg-card border-l border-border">
+            <template x-if="previewDocument && showPreview">
+            <div class="h-full flex flex-col bg-card border-l border-border">
                 <!-- Header -->
                 <div class="flex items-center justify-between p-4 border-b border-border">
                     <div class="flex items-center space-x-3">
@@ -369,47 +401,41 @@ function formatDate($dateString) {
                     </button>
                 </div>
 
-                <!-- Action Bar -->
-                <div class="flex items-center justify-between p-4 border-b border-border bg-muted/50">
-                    <div class="flex items-center space-x-2">
-                        <span class="px-3 py-1 rounded-full text-sm font-caption" :class="getStatusColor(previewDocument?.status)" x-text="previewDocument?.status"></span>
-                        <span class="text-sm font-data text-text-secondary" x-text="'Modifié le ' + formatDate(previewDocument?.uploadDate)"></span>
+                <!-- Action Bar enrichie -->
+                <div class="p-4 border-b border-border bg-muted/50 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <span class="px-3 py-1 rounded-full text-xs font-caption" :class="getStatusColor(previewDocument?.status)" x-text="getStatusLabel(previewDocument?.status)"></span>
+                            <span class="text-xs font-data text-text-secondary" x-text="'Ajouté le ' + formatDate(previewDocument?.uploadDate)"></span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button @click="downloadDocument(previewDocument)" :disabled="!docPermissions.download" :class="['px-2 py-1 text-xs rounded transition', docPermissions.download ? 'bg-secondary text-secondary-foreground hover:bg-secondary/90' : 'bg-muted text-text-secondary cursor-not-allowed']">Télécharger</button>
+                        </div>
                     </div>
-                    <div class="flex items-center space-x-2">
-                        <button @click="downloadDocument(previewDocument)" class="bg-secondary text-secondary-foreground px-3 py-1 rounded-lg hover:bg-secondary/90 transition-smooth flex items-center space-x-2 text-sm">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                            </svg>
-                            <span>Télécharger</span>
-                        </button>
-                        <button @click="shareDocument(previewDocument)" class="bg-secondary text-secondary-foreground px-3 py-1 rounded-lg hover:bg-secondary/90 transition-smooth flex items-center space-x-2 text-sm">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.367 2.684 3 3 0 00-5.367-2.684z"></path>
-                            </svg>
-                            <span>Partager</span>
-                        </button>
-                        <button @click="editDocument(previewDocument)" class="bg-primary text-primary-foreground px-3 py-1 rounded-lg hover:bg-primary/90 transition-smooth flex items-center space-x-2 text-sm">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
-                            </svg>
-                            <span>Modifier</span>
-                        </button>
+
+                    <div class="grid grid-cols-2 gap-3 text-xs">
+                        <div class="space-y-1">
+                            <div class="text-text-secondary">Nom du fichier</div>
+                            <div class="font-medium text-text-primary break-all" x-text="previewDocument?.name"></div>
+                        </div>
+                        <div class="space-y-1">
+                            <div class="text-text-secondary">Type</div>
+                            <div class="font-medium text-text-primary" x-text="(previewDocument?.type || 'fichier').toUpperCase()"></div>
+                        </div>
+                        <div class="space-y-1">
+                            <div class="text-text-secondary">Taille</div>
+                            <div class="font-medium text-text-primary" x-text="formatFileSize(previewDocument?.size)"></div>
+                        </div>
+                        <div class="space-y-1">
+                            <div class="text-text-secondary">Comité</div>
+                            <div class="font-medium text-text-primary" x-text="previewDocument?.committee_name || previewDocument?.committee"></div>
+                        </div>
                     </div>
                 </div>
 
                 <!-- Tabs -->
                 <div class="flex border-b border-border">
-                    <button 
-                        @click="activeTab = 'apercu'"
-                        :class="activeTab === 'apercu' ? 'text-primary border-b-2 border-primary bg-primary/5' : 'text-text-secondary hover:text-text-primary'"
-                        class="flex items-center space-x-2 px-4 py-3 text-sm font-body font-medium transition-smooth"
-                    >
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
-                        </svg>
-                        <span>Aperçu</span>
-                    </button>
+                    
                     <button 
                         @click="activeTab = 'metadonnees'"
                         :class="activeTab === 'metadonnees' ? 'text-primary border-b-2 border-primary bg-primary/5' : 'text-text-secondary hover:text-text-primary'"
@@ -444,48 +470,19 @@ function formatDate($dateString) {
 
                 <!-- Tab Content -->
                 <div class="flex-1 overflow-y-auto p-4">
-                    <!-- Aperçu Tab -->
-                    <div x-show="activeTab === 'apercu'" class="space-y-4">
-                        <div class="text-center py-8" x-show="!previewDocument">
-                            <svg class="w-16 h-16 text-text-secondary mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
-                            </svg>
-                            <h3 class="font-heading font-semibold text-lg text-text-primary mb-2">Sélectionnez un document pour voir son aperçu</h3>
-                            <p class="font-body text-sm text-text-secondary">La prévisualisation complète nécessite l'intégration d'un visualiseur PDF/Office</p>
-                        </div>
-                        
-                        <div x-show="previewDocument" class="space-y-4">
-                                                        <div class="space-y-4">
-                                <template x-if="previewDocument && previewDocument.url && ['pdf'].includes((previewDocument.type||'').toLowerCase())">
-                                    <iframe :src="previewDocument.url" class="w-full h-[70vh] border border-border rounded"></iframe>
-                                </template>
-                                <template x-if="previewDocument && previewDocument.url && ['png','jpg','jpeg','gif'].includes((previewDocument.type||'').toLowerCase())">
-                                    <img :src="previewDocument.url" alt="aperçu" class="max-h-[70vh] object-contain border rounded w-full" />
-                                </template>
-                                <template x-if="previewDocument && (!previewDocument.url || !['pdf','png','jpg','jpeg','gif'].includes((previewDocument.type||'').toLowerCase()))">
-                                    <div class="text-center py-8">
-                                        <svg class="w-16 h-16 text-text-secondary mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
-                                        </svg>
-                                        <p class="font-body text-sm text-text-secondary">Aperçu non disponible. Utilisez Télécharger pour ouvrir le fichier.</p>
-                                    </div>
-                                </template>
-                            </div>
-                        </div>
-                    </div>
+                    <!-- Aperçu Tab supprimé -->
 
                     <!-- Métadonnées Tab -->
                     <div x-show="activeTab === 'metadonnees'" class="space-y-6">
-                        <div x-show="!previewDocument" class="text-center py-8">
+                        <div x-show="!previewDocument || !showPreview" class="text-center py-8">
                             <svg class="w-16 h-16 text-text-secondary mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                             </svg>
                             <h3 class="font-heading font-semibold text-lg text-text-primary mb-2">Sélectionnez un document pour voir ses métadonnées</h3>
                         </div>
                         
-                        <div x-show="previewDocument" class="space-y-6">
+                        <template x-if="previewDocument && showPreview">
+                        <div class="space-y-6">
                             <!-- Informations générales -->
                             <div class="space-y-4">
                                 <h3 class="font-heading font-semibold text-sm text-text-primary">Informations générales</h3>
@@ -555,18 +552,20 @@ function formatDate($dateString) {
                                 </div>
                             </div>
                         </div>
+                        </template>
                     </div>
 
                     <!-- Historique Tab -->
                     <div x-show="activeTab === 'historique'" class="space-y-4">
-                        <div x-show="!previewDocument" class="text-center py-8">
+                        <div x-show="!previewDocument || !showPreview" class="text-center py-8">
                             <svg class="w-16 h-16 text-text-secondary mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                             </svg>
                             <h3 class="font-heading font-semibold text-lg text-text-primary mb-2">Sélectionnez un document pour voir son historique</h3>
                         </div>
                         
-                        <div x-show="previewDocument" class="space-y-4">
+                        <template x-if="previewDocument && showPreview">
+                        <div class="space-y-4">
                             <h3 class="font-heading font-semibold text-sm text-text-primary">Historique des versions</h3>
                             
                             <div class="space-y-3">
@@ -592,45 +591,48 @@ function formatDate($dateString) {
                                 <!-- Versions précédentes supprimées (mock) -->
                             </div>
                         </div>
+                        </template>
                     </div>
 
                     <!-- Permissions Tab -->
                     <div x-show="activeTab === 'permissions'" class="space-y-4">
-                        <h3 class="font-heading font-semibold text-sm text-text-primary">
-                            Permissions d'accès
-                        </h3>
+                        <h3 class="font-heading font-semibold text-sm text-text-primary">Permissions d'accès</h3>
 
-                                                        <!-- Users List (réel: propriétaire si disponible) -->
-                                <div class="space-y-3">
-                                    <template x-if="previewDocument && previewDocument.owner">
-                                        <div class="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
-                                            <div class="flex items-center space-x-3">
-                                                <div class="w-8 h-8 bg-accent rounded-full flex items-center justify-center">
-                                                    <svg class="w-4 h-4 text-accent-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-                                                    </svg>
-                                                </div>
-                                                <div>
-                                                    <p class="font-body font-medium text-sm text-text-primary" x-text="previewDocument.owner.name"></p>
-                                                    <p class="font-caption text-xs text-text-secondary">Propriétaire</p>
-                                                </div>
-                                            </div>
-                                            <div class="flex items-center space-x-2">
-                                                <span class="px-2 py-1 bg-muted rounded text-xs font-caption text-text-secondary">Lecture</span>
-                                                <span class="px-2 py-1 bg-muted rounded text-xs font-caption text-text-secondary">Écriture</span>
-                                            </div>
-                                        </div>
-                                    </template>
-                                    <template x-if="!previewDocument || !previewDocument.owner">
-                                        <p class="text-xs text-text-secondary">Aucun propriétaire renseigné</p>
-                                    </template>
+                        <div class="space-y-4 text-sm">
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <div class="text-text-secondary text-xs">Propriétaire</div>
+                                    <div class="font-medium text-text-primary" x-text="previewDocument?.owner?.name || 'Non défini'"></div>
                                 </div>
+                                <div>
+                                    <div class="text-text-secondary text-xs">Confidentialité</div>
+                                    <div class="font-medium text-text-primary">Interne</div>
+                                </div>
+                            </div>
+
+                            <div class="border border-border rounded-lg">
+                                <div class="px-3 py-2 border-b border-border flex items-center justify-between">
+                                    <span class="text-xs text-text-secondary">Rôles</span>
+                                    <div class="flex items-center gap-2">
+                                        <span class="px-2 py-1 bg-muted rounded text-xs">Lecture</span>
+                                        <span class="px-2 py-1 bg-muted rounded text-xs">Écriture</span>
+                                    </div>
+                                </div>
+                                <div class="p-3 text-xs text-text-secondary">
+                                    <span class="text-text-secondary">Votre rôle:</span>
+                                    <span class="font-medium text-text-primary" x-text="docPermissions?.role || 'Utilisateur'"></span>
+                                </div>
+                            </div>
+
+                            
+                        </div>
                     </div>
                 </div>
             </div>
+            </template>
 
             <!-- No Preview -->
-            <div x-show="!previewDocument" class="h-full flex items-center justify-center bg-muted/50">
+            <div x-show="!previewDocument || !showPreview" class="h-full flex items-center justify-center bg-muted/50">
                 <div class="text-center">
                     <svg class="w-16 h-16 text-text-secondary mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
@@ -831,6 +833,7 @@ function documentManager() {
         documents: {!! json_encode($documents, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES) !!},
         searchFolder: '',
         selectedDocuments: [],
+            openMenuId: null,
         selectedCommittee: null,
         selectedFolder: null,
         expandedCommittees: [],
@@ -840,12 +843,13 @@ function documentManager() {
         sortBy: 'name',
         sortOrder: 'asc',
         previewDocument: null,
-        activeTab: 'apercu',
+            showPreview: false,
+        activeTab: 'metadonnees',
+            docPermissions: { view: true, download: true, edit: false, share: false, role: null },
         
         init() {
-            if (Array.isArray(this.documents) && this.documents.length > 0) {
-                this.previewDocument = this.documents[0];
-            }
+            // Ne pas ouvrir de document par défaut pour éviter tout téléchargement automatique
+            this.previewDocument = null;
             this.loadCommittees();
         },
         
@@ -921,7 +925,9 @@ function documentManager() {
         
         selectDocument(document) {
             this.previewDocument = document;
-            this.activeTab = 'apercu';
+            this.showPreview = true; // afficher le panneau sans téléchargement
+            this.activeTab = 'metadonnees';
+            this.loadDocumentPermissions();
         },
         
         deleteFolder(folderId, folderName) {
@@ -996,34 +1002,33 @@ function documentManager() {
         },
         
         downloadDocument(document) {
+            // Téléchargement uniquement sur clic explicite
+            if (!document || !document.id) return;
+            if (!this.docPermissions.download) { this.showNotification('Vous n\'avez pas la permission de télécharger', 'error'); return; }
             window.open(`/documents/${document.id}/download`, '_blank');
         },
-        
-        shareDocument(document) {
-            const email = prompt('Entrez l\'adresse email pour partager le document:');
-            if (email) {
-                fetch(`/documents/${document.id}/share`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                    },
-                    body: JSON.stringify({ email: email })
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        alert('Document partagé avec succès !');
-                    } else {
-                        alert('Erreur lors du partage: ' + data.message);
-                    }
-                })
-                .catch(error => {
-                    console.error('Erreur:', error);
-                    alert('Erreur lors du partage du document');
-                });
+
+        async loadDocumentPermissions() {
+            try {
+                if (!this.previewDocument?.id) return;
+                const res = await fetch(`/api/documents/${this.previewDocument.id}/permissions`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                if (!res.ok) throw new Error('permissions fetch failed');
+                const data = await res.json();
+                const caps = data.capabilities || {};
+                this.docPermissions = {
+                    view: !!caps.view,
+                    download: !!caps.download,
+                    edit: !!caps.edit,
+                    share: !!caps.share,
+                    role: data.role || null,
+                };
+            } catch (e) {
+                // fallback prudent
+                this.docPermissions = { view: true, download: true, edit: false, share: false };
             }
         },
+        
+        
         
         editDocument(document) {
             window.open(`/documents/${document.id}/edit`, '_blank');
@@ -1047,6 +1052,38 @@ function documentManager() {
                     alert('Documents supprimés');
                     this.selectedDocuments = [];
                 }
+            }
+        },
+
+        async confirmDelete(doc) {
+            try {
+                if (!doc?.id) return;
+                if (!confirm(`Supprimer le document "${doc.name}" ?`)) return;
+                const res = await fetch(`/documents/${doc.id}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': window.document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                    }
+                });
+                if (!res.ok) {
+                    const txt = await res.text().catch(()=> '');
+                    this.showNotification(`Suppression échouée (${res.status}): ${txt.substring(0,140)}`, 'error');
+                    return;
+                }
+                const data = await res.json().catch(()=>({success:false}));
+                if (!data.success) {
+                    this.showNotification(data.message || 'Suppression impossible', 'error');
+                    return;
+                }
+                this.documents = this.documents.filter(d => d.id !== doc.id);
+                if (this.previewDocument?.id === doc.id) {
+                    this.previewDocument = null;
+                    this.showPreview = false;
+                }
+                this.showNotification('Document supprimé', 'success');
+            } catch (e) {
+                this.showNotification(`Erreur lors de la suppression: ${e?.message || ''}`, 'error');
             }
         },
         

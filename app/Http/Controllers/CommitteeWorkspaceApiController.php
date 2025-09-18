@@ -214,6 +214,63 @@ class CommitteeWorkspaceApiController extends Controller
         ]);
     }
 
+    /**
+     * Renvoie les réunions d'un comité, optionnellement filtrées par plage de dates.
+     * Query params:
+     *  - from: YYYY-MM-DD
+     *  - to: YYYY-MM-DD
+     */
+    public function meetings(Request $request, Committee $committee)
+    {
+        $from = $request->query('from');
+        $to = $request->query('to');
+
+        $query = Meeting::query()
+            ->where('committee_id', $committee->id)
+            ->orderBy('date');
+
+        if (!empty($from)) {
+            $query->whereDate('date', '>=', $from);
+        }
+        if (!empty($to)) {
+            $query->whereDate('date', '<=', $to);
+        }
+
+        $meetings = $query->get()->map(function ($m) {
+            // Construire start/end ISO 8601 pour le calendrier
+            $date = optional($m->date)->toDateString();
+            $time = $m->time ?: '00:00';
+            $start = trim($date . 'T' . $time);
+
+            // Calculer l'heure de fin si durée fournie
+            $end = null;
+            try {
+                if ($date) {
+                    $startCarbon = \Illuminate\Support\Carbon::parse($start);
+                    $endCarbon = (int)($m->duration ?? 0) > 0 ? $startCarbon->copy()->addMinutes((int) $m->duration) : null;
+                    $end = $endCarbon?->toIso8601String();
+                }
+            } catch (\Throwable $e) {
+                $end = null;
+            }
+
+            return [
+                'id' => $m->id,
+                'title' => $m->title,
+                'date' => $date,
+                'time' => $m->time,
+                'start' => $date ? ($start . (strlen($time) === 5 ? ':00' : '')) : null,
+                'end' => $end,
+                'duration' => $m->duration,
+                'location' => $m->location,
+                'status' => $m->status,
+                'type' => 'meeting',
+            ];
+        })->values();
+
+        return response()->json(['meetings' => $meetings]);
+    }
+
     public function upcomingMeetings(Request $request, Committee $committee)
     {
         $meetings = Meeting::withCount('participants')

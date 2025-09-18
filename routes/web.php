@@ -91,6 +91,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/{committee}/workflow/items', [App\Http\Controllers\CommitteeWorkspaceApiController::class, 'addWorkflowItem'])->name('workflow.items.store');
         // Stats et réunions (réelles)
         Route::get('/{committee}/stats', [App\Http\Controllers\CommitteeWorkspaceApiController::class, 'stats'])->name('stats');
+            Route::get('/{committee}/meetings', [App\Http\Controllers\CommitteeWorkspaceApiController::class, 'meetings'])->name('meetings.index');
         Route::get('/{committee}/upcoming-meetings', [App\Http\Controllers\CommitteeWorkspaceApiController::class, 'upcomingMeetings'])->name('meetings.upcoming');
         // endpoints additionnels utilisés par le front
         Route::post('/{committee}/members', function(\Illuminate\Http\Request $request, App\Models\Committee $committee) {
@@ -251,6 +252,9 @@ Route::patch('/meetings/{meeting}/documents/{document}/status', [MeetingDocument
     Route::get('/documents/{document}/edit', [DocumentController::class, 'edit'])->name('documents.edit');
     Route::put('/documents/{document}', [DocumentController::class, 'update'])->name('documents.update');
     Route::post('/documents/{document}/share', [DocumentController::class, 'share'])->name('documents.share');
+    Route::delete('/documents/{document}', [DocumentController::class, 'destroy'])->name('documents.destroy');
+    // API simple pour permissions d'un document
+    Route::get('/api/documents/{document}/permissions', [DocumentController::class, 'permissions'])->name('documents.permissions');
     // Utiliser un paramètre ID simple pour éviter la résolution implicite et renvoyer 404 proprement
     Route::post('/documents/{documentId}/approve', [DocumentController::class, 'approve'])->name('documents.approve');
     Route::post('/documents/{documentId}/reject', [DocumentController::class, 'reject'])->name('documents.reject');
