@@ -492,9 +492,9 @@
                     <div class="space-y-4">
                         <template x-for="committee in committees" :key="committee.id">
                             <div 
-                                @click="selectCommittee(committee.id)"
+                                @click="selectCommittee(committee.value)"
                                 class="p-4 rounded-lg border transition-all duration-200 cursor-pointer"
-                                :class="selectedCommittee === committee.id 
+                                :class="selectedCommittee === committee.value 
                                     ? 'border-blue-800 bg-blue-800/5' 
                                     : 'border-slate-200 hover:border-blue-800/50 hover:bg-slate-100/50'"
                             >
@@ -502,7 +502,7 @@
                                     <div class="flex items-center space-x-3">
                                         <div 
                                             class="w-10 h-10 rounded-lg flex items-center justify-center"
-                                            :class="selectedCommittee === committee.id 
+                                            :class="selectedCommittee === committee.value 
                                                 ? 'bg-blue-800 text-white' 
                                                 : 'bg-slate-100'"
                                         >
@@ -961,7 +961,7 @@
                                 <template x-if="upcomingMeetings.length === 0">
                                     <div class="p-8 text-center text-slate-500">Aucune réunion à venir. Affichage des dernières réunions.</div>
                                 </template>
-                                <template x-for="meeting in (upcomingMeetings.length ? upcomingMeetings : meetings)" :key="meeting.id">
+                                <template x-for="meeting in (upcomingMeetings.length ? upcomingMeetings : filteredMeetings)" :key="meeting.id">
                                     <div class="p-4 rounded-lg border border-slate-200 hover:border-blue-800/50 transition-all duration-200">
                                         <div class="flex items-start justify-between mb-3">
                                             <div class="flex items-start space-x-3 flex-1">
@@ -1067,7 +1067,7 @@
                                     <template x-for="offset in 35" :key="offset">
                                         <div class="min-h-[90px] p-2 border border-slate-200 rounded">
                                             <div class="text-[10px] text-slate-500 mb-1" x-text="new Date(new Date().getFullYear(), new Date().getMonth(), offset - (new Date(new Date().getFullYear(), new Date().getMonth(),1).getDay()+6)%7).getDate()"></div>
-                                            <template x-for="m in meetings.filter(mm => {
+                                            <template x-for="m in filteredMeetings.filter(mm => {
                                                 const d = new Date(mm.datetime);
                                                 const base = new Date(new Date().getFullYear(), new Date().getMonth(), offset - (new Date(new Date().getFullYear(), new Date().getMonth(),1).getDay()+6)%7);
                                                 return d.toDateString() === base.toDateString();
@@ -1105,7 +1105,7 @@
 <script>
 
 // Variable globale pour le comité sélectionné
-window.selectedCommittee = 'audit';
+window.selectedCommittee = '{{ session('selected_committee', 'audit') }}';
 
 // Fonction pour mettre à jour le dashboard selon le comité sélectionné
 function updateDashboardForCommittee(committeeId) {
@@ -1184,10 +1184,12 @@ function committeeSelector() {
         }
     ];
     
+    // respect session-selected committee if available
+    const initialValue = window.selectedCommittee || 'audit';
     return {
         open: false,
         committees: committees,
-        selectedCommittee: committees.length > 0 ? committees[0] : null, // Comité d'Audit par défaut
+        selectedCommittee: committees.find(c => c.value === initialValue) || (committees.length > 0 ? committees[0] : null),
         selectCommittee(committee) {
             this.selectedCommittee = committee;
             this.open = false;
@@ -1453,10 +1455,10 @@ function committeeActivity() {
     return {
         selectedCommittee: window.selectedCommittee || 'audit',
         committees: @json($committees),
-        selectCommittee(committeeId) {
-            this.selectedCommittee = committeeId;
-            window.selectedCommittee = committeeId;
-            console.log('Committee selected:', committeeId);
+        selectCommittee(committeeValue) {
+            this.selectedCommittee = committeeValue;
+            window.selectedCommittee = committeeValue;
+            console.log('Committee selected:', committeeValue);
             // Appel AJAX pour sélectionner le comité côté serveur
             fetch('{{ route("committee.select") }}', {
                 method: 'POST',
@@ -1464,13 +1466,13 @@ function committeeActivity() {
                     'Content-Type': 'application/json',
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
                 },
-                body: JSON.stringify({ committee_id: committeeId })
+                body: JSON.stringify({ committee_id: committeeValue })
             })
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
-                    console.log('Comité sélectionné:', committeeId);
-                    updateDashboardForCommittee(committeeId);
+                    console.log('Comité sélectionné:', committeeValue);
+                    updateDashboardForCommittee(committeeValue);
                 }
             })
             .catch(error => {
@@ -1499,22 +1501,27 @@ function personalActions() {
         ],
         actions: @json($actions),
         get filteredActions() {
-            if (this.activeFilter === 'urgent') {
-                return this.actions.filter(item => item.priority === 'high' || item.status === 'overdue');
-            }
-            if (this.activeFilter === 'pending') {
-                return this.actions.filter(item => item.status === 'pending');
-            }
-            return this.actions;
+            const byTab = (() => {
+                if (this.activeFilter === 'urgent') {
+                    return this.actions.filter(item => item.priority === 'high' || item.status === 'overdue');
+                }
+                if (this.activeFilter === 'pending') {
+                    return this.actions.filter(item => item.status === 'pending');
+                }
+                return this.actions;
+            })();
+            const current = window.selectedCommittee || 'audit';
+            return byTab.filter(a => !a.committeeType || a.committeeType === current);
         },
         getFilteredCount(filter) {
+            const current = window.selectedCommittee || 'audit';
             if (filter === 'urgent') {
-                return this.actions.filter(item => item.priority === 'high' || item.status === 'overdue').length;
+                return this.actions.filter(item => (item.priority === 'high' || item.status === 'overdue') && (!item.committeeType || item.committeeType === current)).length;
             }
             if (filter === 'pending') {
-                return this.actions.filter(item => item.status === 'pending').length;
+                return this.actions.filter(item => item.status === 'pending' && (!item.committeeType || item.committeeType === current)).length;
             }
-            return this.actions.length;
+            return this.actions.filter(item => (!item.committeeType || item.committeeType === current)).length;
         },
         getPriorityColor(priority) {
             const colors = {
@@ -1660,8 +1667,12 @@ function meetingsCalendar() {
     return {
         meetingView: 'list',
         meetings: @json($meetings),
+        get filteredMeetings() {
+            const current = window.selectedCommittee || 'audit';
+            return this.meetings.filter(m => !m.committeeType || m.committeeType === current);
+        },
         get upcomingMeetings() {
-            return this.meetings
+            return this.filteredMeetings
                 .filter(meeting => new Date(meeting.datetime) > new Date())
                 .sort((a, b) => new Date(a.datetime) - new Date(b.datetime))
                 .slice(0, 6);

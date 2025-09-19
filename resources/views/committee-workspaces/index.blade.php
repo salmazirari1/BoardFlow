@@ -16,10 +16,10 @@
             </div>
             <div>
                 <h1 class="font-heading font-semibold text-xl text-text-primary">
-                    Espaces Comités
+                    Espaces Instances de Gouvernance
                 </h1>
                 <p class="font-body text-sm text-text-secondary">
-                    Interfaces dédiées par comité avec fonctionnalités adaptées
+                    Interfaces dédiées par instance avec fonctionnalités adaptées
                 </p>
             </div>
         </div>

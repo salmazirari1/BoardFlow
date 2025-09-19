@@ -16,7 +16,7 @@
                         {{ __('Tableau de Bord') }}
                     </x-nav-link>
                     <x-nav-link :href="route('committee-workspaces.index')" :active="request()->routeIs('committee-workspaces.*')">
-                        {{ __('Espaces Comités') }}
+                        {{ __('Espaces Instances de Gouvernance') }}
                     </x-nav-link>
                     <x-nav-link :href="route('meetings.index')" :active="request()->routeIs('meetings.*')">
                         {{ __('Réunions') }}
@@ -25,7 +25,7 @@
                         {{ __('Documents') }}
                     </x-nav-link>
                     <x-nav-link :href="route('action-items.index')" :active="request()->routeIs('action-items.*')">
-                        {{ __('Suivi Actions') }}
+                        {{ __('Suivi des Recommandations') }}
                     </x-nav-link>
                 </div>
             </div>
@@ -82,7 +82,7 @@
                 {{ __('Tableau de Bord') }}
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('committee-workspaces.index')" :active="request()->routeIs('committee-workspaces.*')">
-                {{ __('Espaces Comités') }}
+                {{ __('Espaces Instances de Gouvernance') }}
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('meetings.index')" :active="request()->routeIs('meetings.*')">
                 {{ __('Réunions') }}
@@ -91,7 +91,7 @@
                 {{ __('Documents') }}
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('action-items.index')" :active="request()->routeIs('action-items.*')">
-                {{ __('Suivi Actions') }}
+                {{ __('Suivi des Recommandations') }}
             </x-responsive-nav-link>
         </div>
 

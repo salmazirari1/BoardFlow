@@ -297,9 +297,21 @@ Route::delete('/action-items/{id}/delete-ajax', [ActionItemController::class, 'd
         return response()->json(['success' => true]);
     })->name('user.change-role');
     
-    Route::post('/committee/select', function () {
-        // Logique pour sélectionner un comité
-        return response()->json(['success' => true]);
+    Route::post('/committee/select', function (\Illuminate\Http\Request $request) {
+        $value = $request->input('committee_id');
+        // Accept either type slug (audit, governance, strategic, board) or numeric id
+        $type = null;
+        if (is_numeric($value)) {
+            $committee = \App\Models\Committee::find((int)$value);
+            $type = $committee?->type;
+        } else {
+            $type = (string) $value;
+        }
+        if (!$type) {
+            return response()->json(['success' => false, 'message' => 'Invalid committee'], 422);
+        }
+        session(['selected_committee' => $type]);
+        return response()->json(['success' => true, 'committee' => $type]);
     })->name('committee.select');
     
     // API dossiers (folders)

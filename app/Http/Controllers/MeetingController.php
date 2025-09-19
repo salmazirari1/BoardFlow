@@ -703,7 +703,7 @@ class MeetingController extends Controller
     public function saveAgendaItems(Request $request, Meeting $meeting): JsonResponse
     {
         $validated = $request->validate([
-            'items' => 'required|array',
+            'items' => 'array',
             'items.*.title' => 'required|string|max:255',
             'items.*.duration' => 'nullable|integer|min:0',
             'items.*.speaker' => 'nullable|string|max:255',
@@ -714,7 +714,7 @@ class MeetingController extends Controller
         ]);
 
         // Normalize orders
-        $items = $validated['items'];
+        $items = $validated['items'] ?? [];
         usort($items, function ($a, $b) { return ($a['order'] ?? 0) <=> ($b['order'] ?? 0); });
         foreach ($items as $index => &$item) {
             $item['order'] = $index + 1;

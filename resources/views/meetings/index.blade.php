@@ -892,7 +892,7 @@
                                     
                                     <button @click="deleteAction(action.id)" class="p-1.5 text-text-secondary hover:text-error transition-colors">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1 1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
                                         </svg>
                                     </button>
                                 </div>
@@ -1601,7 +1601,10 @@ function calendarData(meetings, actionItems = []) {
         },
 
         navigateMonth(direction) {
-            this.currentDate.setMonth(this.currentDate.getMonth() + direction);
+            const y = this.currentDate.getFullYear();
+            const m = this.currentDate.getMonth() + direction;
+            this.currentDate = new Date(y, m, 1);
+            this.selectedDate = null;
         },
 
         formatDate() {
@@ -1629,7 +1632,9 @@ function calendarData(meetings, actionItems = []) {
             if (!day) return [];
             const meetingsForDay = this.meetings.filter(meeting => {
                 const meetingDate = new Date(meeting.date);
-                return meetingDate.getDate() === day && meetingDate.getMonth() === this.currentDate.getMonth();
+                return meetingDate.getDate() === day 
+                    && meetingDate.getMonth() === this.currentDate.getMonth()
+                    && meetingDate.getFullYear() === this.currentDate.getFullYear();
             });
             console.log(`Réunions pour le jour ${day}:`, meetingsForDay);
             return meetingsForDay;
@@ -1975,10 +1980,7 @@ function calendarData(meetings, actionItems = []) {
             });
         },
 
-        saveAgenda() {
-            console.log('Saving agenda:', this.agendaItems);
-            alert('Agenda sauvegardé avec succès !');
-        },
+        
 
         getFilteredActions() {
             console.log('=== getFilteredActions called ===');
@@ -2661,26 +2663,27 @@ function calendarData(meetings, actionItems = []) {
             this.agendaItems = this.agendaItems.map((it, idx) => ({ ...it, order: idx + 1 }));
         },
         async saveAgenda() {
-            if (!this.selectedMeeting || this.agendaItems.length === 0) {
-                alert('Sélectionnez une réunion et ajoutez des points.');
+            if (!this.selectedMeeting) {
+                alert('Sélectionnez d\'abord une réunion.');
                 return;
             }
             try {
-                const response = await fetch(`/meetings/${this.selectedMeeting.id}/agenda-items`, {
+                const res = await fetch(`/meetings/${this.selectedMeeting.id}/agenda-items`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
+                        'Accept': 'application/json',
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
                     },
                     body: JSON.stringify({ items: this.agendaItems })
                 });
-                if (!response.ok) throw new Error(await response.text());
-                const data = await response.json();
-                this.agendaItems = data.items;
-                alert('Agenda sauvegardé avec succès');
+                const data = await res.json();
+                if (!res.ok || data?.success === false) throw new Error(data?.message || 'Échec sauvegarde');
+                this.agendaItems = data.items || this.agendaItems;
+                alert('Agenda sauvegardé avec succès.');
             } catch (e) {
-                console.error(e);
-                alert('Erreur lors de la sauvegarde de l\'agenda');
+                console.error('Erreur saveAgenda:', e);
+                alert('Erreur lors de la sauvegarde de l\'agenda.');
             }
         },
         exportAgenda() {

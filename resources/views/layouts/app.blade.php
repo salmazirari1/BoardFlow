@@ -279,10 +279,10 @@
                     tooltip: 'Vue d\'ensemble stratégique et métriques de gouvernance'
                 },
                 {
-                    label: 'Espaces Comités',
+                    label: 'Espaces Instances de Gouvernance',
                     path: '/committees',
                     icon: 'Users',
-                    tooltip: 'Espaces dédiés par comité avec fonctionnalités adaptées'
+                    tooltip: 'Espaces dédiés par instance avec fonctionnalités adaptées'
                 },
                 {
                     label: 'Gestion Documents',
@@ -297,10 +297,10 @@
                     tooltip: 'Gestion complète du cycle de vie des réunions'
                 },
                 {
-                    label: 'Suivi Actions',
+                    label: 'Suivi des Recommandations',
                     path: '/action-items',
                     icon: 'CheckSquare',
-                    tooltip: 'Suivi des décisions et responsabilités'
+                    tooltip: 'Suivi des recommandations et responsabilités'
                 }
             ],
             
