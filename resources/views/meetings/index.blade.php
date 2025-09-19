@@ -7,7 +7,7 @@
         title="Gestion des Réunions" 
         description="Coordination complète du cycle de vie des réunions de gouvernance"
         :showCommitteeSelector="true"
-        :showNotifications="true"
+        :showNotifications="false"
         :showUserRole="true"
         :headerData="$headerData"
     />

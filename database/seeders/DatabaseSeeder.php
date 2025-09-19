@@ -13,13 +13,6 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             CommitteeSeeder::class,
-            FolderSeeder::class,
-            DocumentSeeder::class,
-            MeetingSeeder::class,
-            ActionItemSeeder::class,
-            ActionItemCommentSeeder::class,
-            ActionItemAttachmentSeeder::class,
-            UserNotificationSeeder::class,
             DashboardSeeder::class,
         ]);
     }

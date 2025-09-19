@@ -618,7 +618,7 @@
             <div class="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
                 <div class="fade-in group">
                     <div class="relative">
-                        <div class="text-6xl md:text-7xl font-bold text-white mb-3 group-hover:scale-110 transition-transform duration-300 stats-counter">4</div>
+                        <div class="text-6xl md:text-7xl font-bold text-white mb-3 group-hover:scale-110 transition-transform duration-300 stats-counter">{{ number_format($stats['committees'] ?? 0) }}</div>
                         <div class="absolute -top-2 -right-2 w-6 h-6 bg-yellow-400 rounded-full flex items-center justify-center">
                             <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
@@ -631,7 +631,7 @@
                 
                 <div class="fade-in group">
                     <div class="relative">
-                        <div class="text-6xl md:text-7xl font-bold text-white mb-3 group-hover:scale-110 transition-transform duration-300 stats-counter">100%</div>
+                        <div class="text-6xl md:text-7xl font-bold text-white mb-3 group-hover:scale-110 transition-transform duration-300">100%</div>
                         <div class="absolute -top-2 -right-2 w-6 h-6 bg-green-400 rounded-full flex items-center justify-center">
                             <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"/>
@@ -644,7 +644,7 @@
                 
                 <div class="fade-in group">
                     <div class="relative">
-                        <div class="text-6xl md:text-7xl font-bold text-white mb-3 group-hover:scale-110 transition-transform duration-300 stats-counter">24/7</div>
+                        <div class="text-6xl md:text-7xl font-bold text-white mb-3 group-hover:scale-110 transition-transform duration-300">24/7</div>
                         <div class="absolute -top-2 -right-2 w-6 h-6 bg-blue-400 rounded-full flex items-center justify-center">
                             <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"/>
@@ -657,7 +657,7 @@
                 
                 <div class="fade-in group">
                     <div class="relative">
-                        <div class="text-6xl md:text-7xl font-bold text-white mb-3 group-hover:scale-110 transition-transform duration-300 stats-counter">0</div>
+                        <div class="text-6xl md:text-7xl font-bold text-white mb-3 group-hover:scale-110 transition-transform duration-300">0</div>
                         <div class="absolute -top-2 -right-2 w-6 h-6 bg-red-400 rounded-full flex items-center justify-center">
                             <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
@@ -672,19 +672,19 @@
             <!-- Additional Metrics Row -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-8 text-center mt-16">
                 <div class="fade-in group">
-                    <div class="text-4xl md:text-5xl font-bold text-yellow-300 mb-3 group-hover:scale-110 transition-transform duration-300 stats-counter">1,247</div>
+                    <div class="text-4xl md:text-5xl font-bold text-yellow-300 mb-3 group-hover:scale-110 transition-transform duration-300 stats-counter">{{ number_format($stats['documents'] ?? 0) }}</div>
                     <div class="text-white/90 font-semibold text-lg">Documents Gérés</div>
                     <div class="text-blue-200 text-sm mt-1">Total dans la plateforme</div>
                 </div>
                 
                 <div class="fade-in group">
-                    <div class="text-4xl md:text-5xl font-bold text-green-300 mb-3 group-hover:scale-110 transition-transform duration-300 stats-counter">89</div>
+                    <div class="text-4xl md:text-5xl font-bold text-green-300 mb-3 group-hover:scale-110 transition-transform duration-300 stats-counter">{{ number_format($stats['active_users'] ?? 0) }}</div>
                     <div class="text-white/90 font-semibold text-lg">Utilisateurs Actifs</div>
                     <div class="text-blue-200 text-sm mt-1">Membres des comités</div>
                 </div>
                 
                 <div class="fade-in group">
-                    <div class="text-4xl md:text-5xl font-bold text-purple-300 mb-3 group-hover:scale-110 transition-transform duration-300 stats-counter">156</div>
+                    <div class="text-4xl md:text-5xl font-bold text-purple-300 mb-3 group-hover:scale-110 transition-transform duration-300 stats-counter">{{ number_format($stats['meetings'] ?? 0) }}</div>
                     <div class="text-white/90 font-semibold text-lg">Réunions Organisées</div>
                     <div class="text-blue-200 text-sm mt-1">Depuis le lancement</div>
                 </div>
@@ -832,7 +832,7 @@
                             <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
                             </svg>
-                            <span class="text-sm">+212 5XX-XXXXXX</span>
+                            <span class="text-sm">+212 530 38 02 59</span>
                         </div>
                         <div class="flex items-center space-x-3 text-gray-400">
                             <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">

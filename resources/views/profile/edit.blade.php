@@ -151,13 +151,6 @@
                             </svg>
                             <span>Sécurité</span>
                         </a>
-                        <a href="#preferences" class="flex items-center space-x-3 p-3 rounded-lg text-gray-600 hover:bg-gray-50 hover:text-gray-900">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                            </svg>
-                            <span>Préférences</span>
-                        </a>
                     </nav>
                 </div>
             </div>
@@ -191,76 +184,119 @@
                         </div>
                         <div>
                             <h2 class="text-xl font-bold text-gray-900">Gestion des Rôles</h2>
-                            <p class="text-gray-600">Sélectionnez votre contexte de travail</p>
+                            <p class="text-gray-600">Gérez vos rôles et permissions dans le système</p>
                         </div>
                     </div>
 
-                    <div class="space-y-4">
+                    <div class="space-y-6">
+                        <!-- Current Role Display -->
+                        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                                    <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+                                    </svg>
+                                </div>
+                                <div class="flex-1">
+                                    <h3 class="font-semibold text-gray-900">Rôle actuel : {{ ucfirst(auth()->user()->role ?? 'admin') }}</h3>
+                                    <p class="text-sm text-gray-600">Dernière modification : {{ auth()->user()->updated_at->format('d/m/Y à H:i') }}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Role Information -->
                         <div class="grid md:grid-cols-2 gap-4">
                             @php
+                                $currentRole = auth()->user()->role ?? 'admin';
                                 $roles = [
-                                    [
-                                        'value' => 'admin',
+                                    'admin' => [
                                         'label' => 'Administrateur',
-                                        'description' => 'Accès complet au système',
-                                        'icon' => 'Shield',
+                                        'description' => 'Accès complet au système avec toutes les permissions',
+                                        'permissions' => ['Gestion des utilisateurs', 'Gestion des comités', 'Administration système', 'Accès aux rapports'],
                                         'color' => 'text-red-600',
                                         'bg_color' => 'bg-red-100',
-                                        'current' => true
+                                        'icon' => 'Shield'
                                     ],
-                                    [
-                                        'value' => 'committee_member',
+                                    'committee_member' => [
                                         'label' => 'Membre de Comité',
-                                        'description' => 'Accès aux comités assignés',
-                                        'icon' => 'Users',
+                                        'description' => 'Accès aux comités assignés et documents associés',
+                                        'permissions' => ['Lecture des documents', 'Participation aux réunions', 'Suivi des actions'],
                                         'color' => 'text-blue-600',
                                         'bg_color' => 'bg-blue-100',
-                                        'current' => false
+                                        'icon' => 'Users'
                                     ],
-                                    [
-                                        'value' => 'staff',
+                                    'staff' => [
                                         'label' => 'Personnel Administratif',
-                                        'description' => 'Gestion opérationnelle',
-                                        'icon' => 'Briefcase',
+                                        'description' => 'Gestion opérationnelle et support',
+                                        'permissions' => ['Gestion des documents', 'Planification des réunions', 'Support utilisateurs'],
                                         'color' => 'text-green-600',
                                         'bg_color' => 'bg-green-100',
-                                        'current' => false
+                                        'icon' => 'Briefcase'
                                     ],
-                                    [
-                                        'value' => 'advisor',
+                                    'advisor' => [
                                         'label' => 'Conseiller Externe',
-                                        'description' => 'Consultation et audit',
-                                        'icon' => 'UserCheck',
+                                        'description' => 'Consultation et audit avec accès limité',
+                                        'permissions' => ['Lecture des rapports', 'Consultation des documents', 'Audit des processus'],
                                         'color' => 'text-purple-600',
                                         'bg_color' => 'bg-purple-100',
-                                        'current' => false
+                                        'icon' => 'UserCheck'
                                     ]
                                 ];
                             @endphp
 
-                            @foreach($roles as $role)
-                                <div class="border border-gray-200 rounded-lg p-4 {{ $role['current'] ? 'border-blue-500 bg-blue-50' : 'hover:border-gray-300' }}">
-                                    <div class="flex items-center space-x-3">
-                                        <div class="w-10 h-10 {{ $role['bg_color'] }} rounded-lg flex items-center justify-center">
+                            @foreach($roles as $roleKey => $role)
+                                <div class="border border-gray-200 rounded-lg p-4 {{ $roleKey === $currentRole ? 'border-blue-500 bg-blue-50' : 'hover:border-gray-300' }}">
+                                    <div class="flex items-start space-x-3">
+                                        <div class="w-10 h-10 {{ $role['bg_color'] }} rounded-lg flex items-center justify-center flex-shrink-0">
                                             <svg class="w-5 h-5 {{ $role['color'] }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2l7 4v6c0 5-3.5 9.74-7 10-3.5-.26-7-5-7-10V6z"></path>
                                             </svg>
                                         </div>
-                                        <div class="flex-1">
-                                            <h3 class="font-semibold text-gray-900">{{ $role['label'] }}</h3>
-                                            <p class="text-sm text-gray-600">{{ $role['description'] }}</p>
-                                        </div>
-                                        @if($role['current'])
-                                            <div class="w-5 h-5 bg-blue-600 rounded-full flex items-center justify-center">
-                                                <svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                                                </svg>
+                                        <div class="flex-1 min-w-0">
+                                            <div class="flex items-center justify-between">
+                                                <h3 class="font-semibold text-gray-900">{{ $role['label'] }}</h3>
+                                                @if($roleKey === $currentRole)
+                                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                                        Actuel
+                                                    </span>
+                                                @endif
                                             </div>
-                                        @endif
+                                            <p class="text-sm text-gray-600 mt-1">{{ $role['description'] }}</p>
+                                            
+                                            <!-- Permissions -->
+                                            <div class="mt-3">
+                                                <h4 class="text-xs font-medium text-gray-700 uppercase tracking-wide">Permissions :</h4>
+                                                <div class="mt-1 flex flex-wrap gap-1">
+                                                    @foreach($role['permissions'] as $permission)
+                                                        <span class="inline-flex items-center px-2 py-1 rounded text-xs bg-gray-100 text-gray-700">
+                                                            {{ $permission }}
+                                                        </span>
+                                                    @endforeach
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             @endforeach
                         </div>
+
+                        <!-- Role Change Request (if not admin) -->
+                        @if($currentRole !== 'admin')
+                        <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                            <div class="flex items-start space-x-3">
+                                <svg class="w-5 h-5 text-yellow-600 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                                </svg>
+                                <div>
+                                    <h4 class="font-medium text-yellow-800">Demande de changement de rôle</h4>
+                                    <p class="text-sm text-yellow-700 mt-1">Pour changer de rôle, contactez votre administrateur système.</p>
+                                    <button class="mt-2 text-sm text-yellow-800 hover:text-yellow-900 underline">
+                                        Envoyer une demande
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        @endif
                     </div>
                 </section>
 
@@ -274,78 +310,61 @@
                         </div>
                         <div>
                             <h2 class="text-xl font-bold text-gray-900">Sécurité</h2>
-                            <p class="text-gray-600">Gérez votre mot de passe et la sécurité</p>
+                            <p class="text-gray-600">Gérez votre mot de passe et les paramètres de sécurité</p>
                         </div>
                     </div>
 
-                    @include('profile.partials.update-password-form')
-                </section>
-
-                <!-- Preferences Section -->
-                <section id="preferences" class="bg-white rounded-xl border border-gray-200 p-6">
-                    <div class="flex items-center space-x-4 mb-6">
-                        <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
-                            <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                            </svg>
-                        </div>
+                    <div class="space-y-8">
+                        <!-- Password Management -->
                         <div>
-                            <h2 class="text-xl font-bold text-gray-900">Préférences</h2>
-                            <p class="text-gray-600">Personnalisez votre expérience</p>
-                        </div>
-                    </div>
-
-                    <div class="space-y-6">
-                        <!-- Language Preference -->
-                        <div>
-                            <h3 class="font-semibold text-gray-900 mb-3">Langue</h3>
-                            <select class="w-full md:w-64 border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                                <option value="fr">Français</option>
-                                <option value="en">English</option>
-                                <option value="ar">العربية</option>
-                            </select>
+                            <h3 class="text-lg font-semibold text-gray-900 mb-4">Gestion du mot de passe</h3>
+                            @include('profile.partials.update-password-form')
                         </div>
 
-                        <!-- Theme Preference -->
-                        <div>
-                            <h3 class="font-semibold text-gray-900 mb-3">Thème</h3>
-                            <div class="flex space-x-4">
-                                <label class="flex items-center space-x-2">
-                                    <input type="radio" name="theme" value="light" checked class="text-blue-600">
-                                    <span>Clair</span>
-                                </label>
-                                <label class="flex items-center space-x-2">
-                                    <input type="radio" name="theme" value="dark" class="text-blue-600">
-                                    <span>Sombre</span>
-                                </label>
-                                <label class="flex items-center space-x-2">
-                                    <input type="radio" name="theme" value="auto" class="text-blue-600">
-                                    <span>Automatique</span>
-                                </label>
+                        <!-- Security Status -->
+                        <div class="border-t border-gray-200 pt-6">
+                            <h3 class="text-lg font-semibold text-gray-900 mb-4">État de la sécurité</h3>
+                            <div class="grid md:grid-cols-2 gap-4">
+
+                                <!-- Login History -->
+                                <div class="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg">
+                                    <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+                                        <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                        </svg>
+                                    </div>
+                                    <div class="flex-1">
+                                        <h4 class="font-medium text-gray-900">Dernière connexion</h4>
+                                        <p class="text-sm text-gray-600">{{ auth()->user()->updated_at->format('d/m/Y à H:i') }}</p>
+                                    </div>
+                                </div>
+
+                                <!-- Account Status -->
+                                <div class="flex items-center space-x-3 p-4 border border-gray-200 rounded-lg">
+                                    <div class="w-8 h-8 {{ auth()->user()->is_active ?? true ? 'bg-green-100' : 'bg-red-100' }} rounded-lg flex items-center justify-center">
+                                        @if(auth()->user()->is_active ?? true)
+                                            <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                            </svg>
+                                        @else
+                                            <svg class="w-4 h-4 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                                            </svg>
+                                        @endif
+                                    </div>
+                                    <div class="flex-1">
+                                        <h4 class="font-medium text-gray-900">Statut du compte</h4>
+                                        <p class="text-sm text-gray-600">
+                                            {{ auth()->user()->is_active ?? true ? 'Actif' : 'Inactif' }}
+                                        </p>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
-                        <!-- Notification Preferences -->
-                        <div>
-                            <h3 class="font-semibold text-gray-900 mb-3">Notifications</h3>
-                            <div class="space-y-3">
-                                <label class="flex items-center space-x-3">
-                                    <input type="checkbox" checked class="text-blue-600 rounded">
-                                    <span>Notifications par email</span>
-                                </label>
-                                <label class="flex items-center space-x-3">
-                                    <input type="checkbox" checked class="text-blue-600 rounded">
-                                    <span>Notifications push</span>
-                                </label>
-                                <label class="flex items-center space-x-3">
-                                    <input type="checkbox" class="text-blue-600 rounded">
-                                    <span>Résumés hebdomadaires</span>
-                                </label>
-                            </div>
-                        </div>
                     </div>
                 </section>
+
 
                 <!-- Danger Zone -->
                 <section class="bg-white rounded-xl border border-red-200 p-6">
@@ -357,11 +376,46 @@
                         </div>
                         <div>
                             <h2 class="text-xl font-bold text-gray-900">Zone de Danger</h2>
-                            <p class="text-gray-600">Actions irréversibles</p>
+                            <p class="text-gray-600">Actions irréversibles - Procédez avec prudence</p>
                         </div>
                     </div>
 
-                    @include('profile.partials.delete-user-form')
+                    <div class="space-y-6">
+
+                        <!-- Account Deletion -->
+                        <div class="border border-red-200 rounded-lg p-4 bg-red-50">
+                            <div class="flex items-start space-x-3">
+                                <svg class="w-5 h-5 text-red-600 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                </svg>
+                                <div class="flex-1">
+                                    <h3 class="font-semibold text-red-800">Supprimer définitivement le compte</h3>
+                                    <p class="text-sm text-red-700 mt-1">
+                                        Cette action est irréversible. Toutes vos données, documents et historique seront définitivement supprimés.
+                                    </p>
+                                    <div class="mt-3">
+                                        @include('profile.partials.delete-user-form')
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Warning Notice -->
+                        <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                            <div class="flex items-start space-x-3">
+                                <svg class="w-5 h-5 text-gray-600 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                <div>
+                                    <h4 class="font-medium text-gray-800">Avertissement important</h4>
+                                    <p class="text-sm text-gray-700 mt-1">
+                                        Avant de procéder à toute action dans cette zone, assurez-vous d'avoir sauvegardé toutes vos données importantes. 
+                                        Les actions effectuées ici ne peuvent pas être annulées.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </section>
             </div>
         </div>

@@ -178,171 +178,58 @@
                     </div>
                 </div>
 
-            <!-- Notification Center -->
-            <div class="relative" x-data="notificationCenter()" @click.away="isOpen = false">
-                <button @click="togglePanel" class="relative p-2 text-gray-600 hover:text-gray-900 transition-colors">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path>
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.5 19a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0"></path>
+            <!-- User Role Indicator -->
+            <div x-data="{ open: false }" class="relative" @click.away="open = false">
+                <button @click="open = !open" class="flex items-center space-x-3 p-3 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <div class="relative">
+                        <div class="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center">
+                            <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                            </svg>
+                        </div>
+                        <div class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full flex items-center justify-center bg-red-500 border-2 border-white">
+                            <svg class="w-2 h-2 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path d="M12 2l7 4v6c0 5-3.5 9.74-7 10-3.5-.26-7-5-7-10V6z"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="font-medium text-sm text-gray-900 truncate">
+                            {{ $headerData['user']['name'] }}
+                        </p>
+                        <p class="text-xs text-gray-500 truncate">
+                            Administrateur
+                        </p>
+                    </div>
+                    <svg class="w-4 h-4 text-gray-400 transition-transform duration-200" :class="{ 'rotate-180': open }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
                     </svg>
-                    <template x-if="unreadCount() > 0">
-                        <span class="absolute -top-1 -right-1 bg-red-500 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center">
-                            <span x-text="unreadCount() > 9 ? '9+' : unreadCount()"></span>
-                        </span>
-                    </template>
                 </button>
-                <!-- Notification Panel -->
-                <div x-show="isOpen" x-transition class="absolute top-full right-0 mt-2 w-96 bg-white border border-gray-200 rounded-lg shadow-lg z-50">
-                    <!-- Header -->
-                    <div class="flex items-center justify-between p-4 border-b border-gray-200">
-                        <div>
-                            <h3 class="font-semibold text-lg text-gray-900">Notifications</h3>
-                            <p class="text-xs text-gray-500" x-text="`${unreadCount()} non lues sur ${notifications.length}`"></p>
-                        </div>
-                        <template x-if="unreadCount() > 0">
-                            <button @click="markAllAsRead" class="text-blue-600 hover:text-blue-700 text-sm font-medium">Tout marquer lu</button>
-                        </template>
-                    </div>
-                    <!-- Filter Tabs -->
-                    <div class="flex border-b border-gray-200">
-                        <button @click="filter = 'all'" :class="filter === 'all' ? 'text-blue-600 border-blue-600 bg-blue-50' : 'text-gray-500'" class="flex-1 px-4 py-3 text-sm font-medium border-b-2">Toutes (<span x-text="notifications.length"></span>)</button>
-                        <button @click="filter = 'unread'" :class="filter === 'unread' ? 'text-blue-600 border-blue-600 bg-blue-50' : 'text-gray-500'" class="flex-1 px-4 py-3 text-sm font-medium border-b-2">Non lues (<span x-text="unreadCount()"></span>)</button>
-                        <button @click="filter = 'priority'" :class="filter === 'priority' ? 'text-blue-600 border-blue-600 bg-blue-50' : 'text-gray-500'" class="flex-1 px-4 py-3 text-sm font-medium border-b-2">Priorité (<span x-text="notifications.filter(n => n.priority === 'high').length"></span>)</button>
-                    </div>
-        <!-- Notifications List -->
-        <div class="max-h-96 overflow-y-auto">
-            <template x-if="filteredNotifications().length === 0">
-                <div class="p-8 text-center">
-                    <svg class="w-8 h-8 text-gray-400 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path>
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.5 19a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0"></path>
-                    </svg>
-                    <p class="text-sm text-gray-500">Aucune notification</p>
-                </div>
-            </template>
-            <template x-for="notification in filteredNotifications()" :key="notification.id">
-                <div @click="markAsRead(notification.id)" class="p-3 rounded-lg hover:bg-gray-50 cursor-pointer transition-all duration-200" :class="{'border-l-2 border-blue-600 bg-blue-50': !notification.isRead}">
-                    <div class="flex items-start space-x-3">
-                        <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0" :class="!notification.isRead ? 'bg-blue-100' : 'bg-gray-100'">
-                            <!-- Document Icon -->
-                            <template x-if="notification.type === 'document'">
-                                <svg class="w-4 h-4" :class="!notification.isRead ? 'text-blue-600' : 'text-gray-500'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                                </svg>
-                            </template>
-                            <!-- Meeting Icon -->
-                            <template x-if="notification.type === 'meeting'">
-                                <svg class="w-4 h-4" :class="!notification.isRead ? 'text-blue-600' : 'text-gray-500'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
-                                </svg>
-                            </template>
-                            <!-- Action Icon -->
-                            <template x-if="notification.type === 'action'">
-                                <svg class="w-4 h-4" :class="!notification.isRead ? 'text-blue-600' : 'text-gray-500'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
-                                </svg>
-                            </template>
-                            <!-- Approval Icon -->
-                            <template x-if="notification.type === 'approval'">
-                                <svg class="w-4 h-4" :class="!notification.isRead ? 'text-blue-600' : 'text-gray-500'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                </svg>
-                            </template>
-                            <!-- System Icon -->
-                            <template x-if="notification.type === 'system'">
-                                <svg class="w-4 h-4" :class="!notification.isRead ? 'text-blue-600' : 'text-gray-500'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                                </svg>
-                            </template>
-                        </div>
-                        <div class="flex-1 min-w-0">
-                            <div class="flex items-center justify-between mb-1">
-                                <p class="font-medium text-sm" :class="!notification.isRead ? 'text-gray-900' : 'text-gray-600'" x-text="notification.title"></p>
-                                <div class="flex items-center space-x-1">
-                                    <svg class="w-3 h-3" :class="priorityColor(notification.priority)" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
-                                    </svg>
-                                    <template x-if="!notification.isRead">
-                                        <div class="w-2 h-2 bg-blue-600 rounded-full"></div>
-                                    </template>
-                                </div>
-                            </div>
-                            <p class="text-xs text-gray-600 mb-2 line-clamp-2" x-text="notification.message"></p>
-                            <div class="flex items-center justify-between">
-                                <span class="text-xs text-gray-500" x-text="formatTimestamp(notification.timestamp)"></span>
-                                <template x-if="notification.committee">
-                                    <span class="px-2 py-1 bg-gray-100 rounded text-xs text-gray-600 capitalize" x-text="notification.committee"></span>
-                                </template>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </template>
-        </div>
-        <!-- Footer -->
-        <div class="p-3 border-t border-gray-200">
-            <button class="w-full text-blue-600 hover:text-blue-700 text-sm font-medium transition-colors">
-                Voir toutes les notifications
-            </button>
-        </div>
-    </div>
-</div>
-               
-
-                <!-- User Role Indicator -->
-                <div x-data="{ open: false }" class="relative" @click.away="open = false">
-                    <button @click="open = !open" class="flex items-center space-x-3 p-3 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500">
-                        <div class="relative">
-                            <div class="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center">
-                                <svg class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-                                </svg>
-                            </div>
-                            <div class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full flex items-center justify-center bg-red-500 border-2 border-white">
-                                <svg class="w-2 h-2 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path d="M12 2l7 4v6c0 5-3.5 9.74-7 10-3.5-.26-7-5-7-10V6z"/>
-                                </svg>
-                            </div>
-                        </div>
-                        <div class="flex-1 min-w-0">
-                            <p class="font-medium text-sm text-gray-900 truncate">
-                                {{ $headerData['user']['name'] }}
-                            </p>
-                            <p class="text-xs text-gray-500 truncate">
-                                Administrateur
-                            </p>
-                        </div>
-                        <svg class="w-4 h-4 text-gray-400 transition-transform duration-200" :class="{ 'rotate-180': open }" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-                        </svg>
-                    </button>
-                    <div x-show="open" x-transition class="absolute right-0 top-full mt-2 w-48 bg-white border border-gray-300 rounded-lg shadow-lg z-50">
-                        <div class="p-2 space-y-1">
-                            @if(auth()->user() && auth()->user()->isAdmin())
-                                <a href="/admin/access-requests" class="w-full flex items-center space-x-3 p-3 rounded-lg transition-colors text-left hover:bg-gray-50">
-                                    <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v4a1 1 0 001 1h3m10-5h2a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h2" />
-                                    </svg>
-                                    <span class="text-sm text-gray-900">Administration</span>
-                                </a>
-                            @endif
-                            <a href="{{ route('profile.edit') }}" class="w-full flex items-center space-x-3 p-3 rounded-lg transition-colors text-left hover:bg-gray-50">
+                <div x-show="open" x-transition class="absolute right-0 top-full mt-2 w-48 bg-white border border-gray-300 rounded-lg shadow-lg z-50">
+                    <div class="p-2 space-y-1">
+                        @if(auth()->user() && auth()->user()->isAdmin())
+                            <a href="/admin/access-requests" class="w-full flex items-center space-x-3 p-3 rounded-lg transition-colors text-left hover:bg-gray-50">
                                 <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v4a1 1 0 001 1h3m10-5h2a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h2" />
                                 </svg>
-                                <span class="text-sm text-gray-900">Profil</span>
+                                <span class="text-sm text-gray-900">Administration</span>
                             </a>
-                            <form method="POST" action="{{ route('logout') }}" class="w-full">
-                                @csrf
-                                <button type="submit" class="w-full flex items-center space-x-3 p-3 rounded-lg transition-colors text-left hover:bg-gray-50">
-                                    <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
-                                    </svg>
-                                    <span class="text-sm text-gray-900">Déconnexion</span>
-                                </button>
-                            </form>
-                        </div>
+                        @endif
+                        <a href="{{ route('profile.edit') }}" class="w-full flex items-center space-x-3 p-3 rounded-lg transition-colors text-left hover:bg-gray-50">
+                            <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                            </svg>
+                            <span class="text-sm text-gray-900">Profil</span>
+                        </a>
+                        <form method="POST" action="{{ route('logout') }}" class="w-full">
+                            @csrf
+                            <button type="submit" class="w-full flex items-center space-x-3 p-3 rounded-lg transition-colors text-left hover:bg-gray-50">
+                                <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                                </svg>
+                                <span class="text-sm text-gray-900">Déconnexion</span>
+                            </button>
+                        </form>
                     </div>
                 </div>
             </div>
@@ -358,7 +245,7 @@
                     </svg>
                     <h3 class="font-semibold text-lg text-slate-800">Actions Rapides</h3>
                     <span class="text-xs text-slate-500 bg-slate-100 px-2 py-1 rounded-full">
-                        Raccourcis: Ctrl+A, M, N, O, E, B
+                        Raccourcis: Ctrl+A, M, N, O, E
                     </span>
                 </div>
                 <button
@@ -1219,8 +1106,8 @@ function committeeSelector() {
     };
 }
 
-// Fonction Alpine.js pour le Notification Center
-function notificationCenter() {
+// Fonction Alpine.js pour le Notification Center (désactivée sur cette page)
+/* function notificationCenter() {
     // Données de notifications améliorées
     const notifications = [
         {
@@ -1355,10 +1242,10 @@ function notificationCenter() {
             });
         }
     };
-}
+} */
 
 // Fonctionnalités du header
-function markAllAsRead() {
+/* function markAllAsRead() {
     fetch('{{ route("notifications.mark-all-read") }}', {
         method: 'POST',
         headers: {
@@ -1376,9 +1263,9 @@ function markAllAsRead() {
     .catch(error => {
         console.error('Erreur:', error);
     });
-}
+} */
 
-function markNotificationAsRead(id) {
+/* function markNotificationAsRead(id) {
     fetch(`{{ route("notifications.mark-read", ["id" => ":id"]) }}`.replace(':id', id), {
         method: 'POST',
         headers: {
@@ -1403,7 +1290,7 @@ function markNotificationAsRead(id) {
     .catch(error => {
         console.error('Erreur:', error);
     });
-}
+} */
 
 function selectCommittee(committeeId) {
     window.selectedCommittee = committeeId;
@@ -1768,14 +1655,6 @@ function quickActionToolbar() {
                 color: 'text-slate-500', // text-secondary
                 shortcut: 'Ctrl+E',
                 count: null
-            },
-            {
-                id: 'notifications',
-                label: 'Notifications',
-                icon: 'Bell',
-                color: 'text-red-600', // error color
-                shortcut: 'Ctrl+B',
-                count: 8
             }
         ],
         init() {
@@ -1787,8 +1666,7 @@ function quickActionToolbar() {
                         'm': 'schedule-meeting',
                         'n': 'create-action',
                         'o': 'overdue-actions',
-                        'e': 'export-report',
-                        'b': 'notifications'
+                        'e': 'export-report'
                     };
                     
                     const actionId = shortcutMap[event.key.toLowerCase()];
@@ -1837,18 +1715,7 @@ function quickActionToolbar() {
                 case 'export-report':
                     window.location.href = '{{ route('documents.index') }}?export=true';
                     break;
-                case 'notifications':
-                    const notifBtn = document.querySelector('[x-data="notificationCenter()"] button');
-                    if (notifBtn) { 
-                        notifBtn.click(); 
-                    } else { 
-                        // Toggle notification panel
-                        const notifPanel = document.querySelector('[x-data="notificationCenter()"]');
-                        if (notifPanel && notifPanel._x_dataStack) {
-                            notifPanel._x_dataStack[0].open = !notifPanel._x_dataStack[0].open;
-                        }
-                    }
-                    break;
+                
             }
         }
     };

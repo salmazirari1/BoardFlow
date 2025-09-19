@@ -78,19 +78,6 @@
                     <img src="/assets/logo2.png" alt="Logo BoardFlow" class="w-8 h-8">
                     <span class="font-semibold text-[#1E293B]">BoardFlow</span>
                 </div>
-                <div class="relative">
-                    <button class="text-[#1E293B] hover:text-[#1E293B] relative">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path>
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.5 19a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0"></path>
-                        </svg>
-                        @if(isset($headerData) && isset($headerData['notifications']) && collect($headerData['notifications'])->where('isRead', false)->count() > 0)
-                            <span class="absolute -top-1 -right-1 bg-[#DC2626] text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-medium">
-                                {{ collect($headerData['notifications'])->where('isRead', false)->count() > 9 ? '9+' : collect($headerData['notifications'])->where('isRead', false)->count() }}
-                            </span>
-                        @endif
-                    </button>
-                </div>
             </div>
         </div>
 
@@ -191,24 +178,6 @@
 
                     <!-- User Section -->
                     <div class="p-4 border-t border-[#E2E8F0]">
-                        <!-- Notification Center for expanded state -->
-                        <div x-show="!isCollapsed" class="mb-3">
-                            <button @click="toggleNotifications()" 
-                                    class="w-full flex items-center space-x-3 px-3 py-2 rounded-lg text-[#64748B] hover:text-[#1E293B] hover:bg-[#F1F5F9] transition-smooth relative">
-                                <!-- React-style notification icon (filled bell, exact SVG) -->
-                                <span class="relative">
-                                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                                        <path d="M12 2C8.13 2 5 5.13 5 9v5.07c0 .53-.21 1.04-.59 1.41L3.29 17.6A1 1 0 004 19h16a1 1 0 00.71-1.7l-1.12-1.12a2 2 0 01-.59-1.41V9c0-3.87-3.13-7-7-7zm0 18a2 2 0 002-2H10a2 2 0 002 2z" />
-                                    </svg>
-                                    @if(isset($headerData['notifications']) && collect($headerData['notifications'])->where('isRead', false)->count() > 0)
-                                        <span class="absolute -top-1 -right-1 bg-[#DC2626] text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-medium">
-                                            {{ collect($headerData['notifications'])->where('isRead', false)->count() > 9 ? '9+' : collect($headerData['notifications'])->where('isRead', false)->count() }}
-                                        </span>
-                                    @endif
-                                </span>
-                                <span class="font-medium text-sm">Notifications</span>
-                            </button>
-                        </div>
 
                         <!-- User Info for expanded state -->
                         <div x-show="!isCollapsed" class="mb-3">
@@ -308,10 +277,6 @@
                 this.isCollapsed = !this.isCollapsed;
             },
             
-            toggleNotifications() {
-                // Ouvrir le centre de notifications
-                console.log('Ouvrir notifications');
-            },
             
             
             isActive(path) {

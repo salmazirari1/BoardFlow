@@ -661,7 +661,7 @@ const committeeData = {
                 value: '94%',
                 change: '+3%',
                 trend: 'up',
-                icon: 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z',
+                icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z',
                 color: 'text-green-600',
                 bg: 'bg-green-100'
             },
@@ -1425,12 +1425,13 @@ async function loadOverviewUpcomingMeetings(committee) {
     try {
         const committeeId = await resolveCommitteeIdByType(committee);
         if (!committeeId) return;
-        const res = await fetch(`/api/committee-workspaces/${committeeId}/upcoming-meetings`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
-        if (!res.ok) throw new Error('upcoming meetings fetch failed');
-        const data = await res.json();
-        // cache stats pour getMetricsData
-        const statsRes = await fetch(`/api/committee-workspaces/${committeeId}/stats`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
-        if (statsRes.ok) {
+        const [meetRes, statsRes] = await Promise.all([
+            fetch(`/api/committee-workspaces/${committeeId}/upcoming-meetings`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }),
+            fetch(`/api/committee-workspaces/${committeeId}/stats`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        ]);
+        if (!meetRes.ok) throw new Error('upcoming meetings fetch failed');
+        const data = await meetRes.json();
+        if (statsRes && statsRes.ok) {
             const statsData = await statsRes.json();
             window.__committeeStats = window.__committeeStats || {};
             window.__committeeStats[committee] = statsData;
@@ -1456,7 +1457,6 @@ async function loadOverviewUpcomingMeetings(committee) {
         console.warn('upcoming meetings overview failed', e);
     }
 }
-
 // Charger et mettre en cache les stats du comité pour les métriques (documents/meetings/membres)
 async function fetchCommitteeStats(committee) {
     try {
@@ -1484,9 +1484,11 @@ async function loadDocumentsContent(committee) {
         window.documentsSortBy = 'recent';
     }
     
-    const documentCategories = await getDocumentCategoriesExact(committee);
-    // Charger les documents réels depuis l'API pour l'onglet Documents
-    const docs = await fetchCommitteeDocuments(committee);
+    // Charger catégories et documents en parallèle
+    const [documentCategories, docs] = await Promise.all([
+        getDocumentCategoriesExact(committee),
+        fetchCommitteeDocuments(committee)
+    ]);
     window.documentData = (docs || []).map(d => ({
         id: d.id,
         name: d.name,
@@ -1953,7 +1955,6 @@ async function loadCalendarContent(committee) {
     
     console.log('=== FIN loadCalendarContent ===');
 }
-
 // Fonction pour générer le HTML du calendrier
 function generateCalendarHTML(events, committee) {
     // Utiliser les variables globales du calendrier
@@ -2425,7 +2426,7 @@ function openAddEventModal(dateString = null, existingEvent = null) {
         if (titleInput) {
             titleInput.focus();
         }
-    }, 100);
+    }, 0);
 
     // Peupler le sélecteur des participants avec des données réelles
     const preselected = (existingEvent && Array.isArray(existingEvent.attendees)) ? existingEvent.attendees : [];
@@ -2448,7 +2449,6 @@ function loadMembersForEventSelect(existingAttendees = []) {
         return `<option value="${member.id}" ${isSelected}>${member.name} - ${member.role}</option>`;
     }).join('');
 }
-
 // Assure que les membres réels du comité sont chargés et peuple le select
 async function populateEventAttendeesOptions(existingAttendees = []) {
     try {
@@ -2931,7 +2931,7 @@ function openAddMemberModal() {
         if (nameInput) {
             nameInput.focus();
         }
-    }, 100);
+    }, 0);
 }
 
 function closeAddMemberModal() {
@@ -2940,7 +2940,6 @@ function closeAddMemberModal() {
         modal.classList.add('hidden');
     }
 }
-
 async function submitAddMember() {
     const form = document.getElementById('add-member-form');
     const formData = new FormData(form);
@@ -3442,7 +3441,6 @@ async function getDocumentCategoriesExact(committee) {
         return [];
     }
 }
-
 // Fonction pour obtenir les documents récents exacts du comité sélectionné
 async function getRecentDocumentsExact(committee) {
     console.log('=== OBTENTION DES DOCUMENTS RÉCENTS ===');
@@ -4075,7 +4073,7 @@ function showDocumentMenu(documentId) {
     // Fermer le menu si on clique ailleurs
     setTimeout(() => {
         document.addEventListener('click', closeDocumentMenu, { once: true });
-    }, 100);
+    }, 0);
 }
 
 function closeDocumentMenu() {
@@ -4832,7 +4830,7 @@ function openAddDocumentModal() {
         if (titleInput) {
             titleInput.focus();
         }
-    }, 100);
+    }, 0);
 }
 
 // Fonction pour gérer le clic sur le label de fichier
@@ -5758,7 +5756,6 @@ function loadAllDocumentsContent() {
     container.innerHTML = documentsHTML;
 }
 // ===== FONCTIONS POUR LA GESTION DES MEMBRES =====
-
 // Fonction pour éditer un membre
 // Fonction pour éditer un membre (globale)
 window.editMember = function(memberId) {
@@ -6186,7 +6183,7 @@ window.showMemberMenu = function(evt, memberId) {
                 document.removeEventListener('click', closeMenu);
             }
         });
-    }, 100);
+    }, 0);
 }
 
 // Fonction pour fermer tous les menus de membres

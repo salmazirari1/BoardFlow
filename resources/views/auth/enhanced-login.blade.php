@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     
-    <title>{{ config('app.name', 'ANEP') }} - Authentification Sécurisée</title>
+    <title>ANEP - Plateforme de Gouvernance Documentaire</title>
     
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.bunny.net">
@@ -15,6 +15,10 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     
     <style>
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%);
+            min-height: 100vh;
+        }
         .hero-gradient {
             background: linear-gradient(135deg, #1e3a8a 0%, #3730a3 50%, #1e40af 100%);
         }
@@ -43,27 +47,34 @@
         }
     </style>
 </head>
-<body class="font-sans antialiased bg-gray-50">
+<body class="font-sans antialiased">
     <!-- Navigation -->
-    <nav class="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
+    <nav class="bg-black/50 backdrop-blur-md border-b border-white/10 sticky top-0 z-50">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-16">
                 <!-- Logo -->
                 <div class="flex items-center space-x-4">
                     <div class="w-10 h-10 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center">
-                        <span class="text-white font-bold text-lg">A</span>
+                        <img src="/assets/logo.png" alt="Logo BoardFlow" class="w-8 h-8" />
                     </div>
                     <div>
-                        <h1 class="font-bold text-xl text-gray-900">ANEP</h1>
-                        <p class="text-xs text-gray-500">Gouvernance Documentaire</p>
+                        <h1 class="font-bold text-xl text-white">BoardFlow</h1>
+                        <p class="text-xs text-gray-300">Gouvernance Documentaire</p>
                     </div>
                 </div>
                 
                 <!-- Desktop Menu -->
                 <div class="hidden md:flex items-center space-x-8">
-                    <a href="/" class="text-gray-700 hover:text-blue-600 transition-colors font-medium">Accueil</a>
-                    <a href="/#features" class="text-gray-700 hover:text-blue-600 transition-colors font-medium">Solutions</a>
-                    <a href="/#faq" class="text-gray-700 hover:text-blue-600 transition-colors font-medium">FAQ</a>
+                    <a href="/" class="text-gray-300 hover:text-white transition-colors font-medium">Accueil</a>
+                    <a href="/#features" class="text-gray-300 hover:text-white transition-colors font-medium">Solutions</a>
+                    <a href="/#faq" class="text-gray-300 hover:text-white transition-colors font-medium">FAQ</a>
+                </div>
+                
+                <!-- CTA unique -->
+                <div class="flex items-center">
+                    <a href="/" class="bg-white/10 text-white px-6 py-2 rounded-lg font-semibold hover:bg-white/20 transition-all border border-white/20">
+                        Accueil
+                    </a>
                 </div>
             </div>
         </div>
@@ -193,7 +204,7 @@
                                     <span x-show="isLoading" class="flex items-center justify-center">
                                         <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 714 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                         </svg>
                                         Connexion...
                                     </span>
@@ -218,16 +229,16 @@
                             </div>
                             
                             <form @submit.prevent="handleMFAVerification" class="space-y-6">
-    <div>
-        <label for="mfaCode" class="block text-sm font-medium text-gray-700 mb-2">Code MFA</label>
-        <input type="text" id="mfaCode" x-model="formData.mfaCode" maxlength="6" required placeholder="Code reçu par email ou app" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all text-center font-mono text-lg">
-        <p x-show="errors.mfaCode" x-text="errors.mfaCode" class="mt-2 text-sm text-red-600"></p>
-    </div>
-    <div class="text-center">
-        <button type="button" @click="handleResendMFA" :disabled="isLoading" class="text-sm text-purple-600 hover:text-purple-800 font-medium">Renvoyer le code</button>
-    </div>
-    <button type="submit" :disabled="isLoading" class="w-full px-6 py-4 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-semibold rounded-xl hover:from-purple-700 hover:to-blue-700 focus:outline-none focus:ring-2 focus:ring-purple-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all">Vérifier</button>
-</form>
+                                <div>
+                                    <label for="mfaCode" class="block text-sm font-medium text-gray-700 mb-2">Code MFA</label>
+                                    <input type="text" id="mfaCode" x-model="formData.mfaCode" maxlength="6" required placeholder="Code reçu par email ou app" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all text-center font-mono text-lg">
+                                    <p x-show="errors.mfaCode" x-text="errors.mfaCode" class="mt-2 text-sm text-red-600"></p>
+                                </div>
+                                <div class="text-center">
+                                    <button type="button" @click="handleResendMFA" :disabled="isLoading" class="text-sm text-purple-600 hover:text-purple-800 font-medium">Renvoyer le code</button>
+                                </div>
+                                <button type="submit" :disabled="isLoading" class="w-full px-6 py-4 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-semibold rounded-xl hover:from-purple-700 hover:to-blue-700 focus:outline-none focus:ring-2 focus:ring-purple-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all">Vérifier</button>
+                            </form>
                         </div>
                         
                         <!-- Role Selection Step -->
@@ -305,7 +316,7 @@
                             
                             <!-- Committee Selection -->
                             <div x-show="selectedRole" class="space-y-3 mb-6">
-                                <h4 class="font-semibold text-gray-900">Comités disponibles</h4>
+                                <h4 class="font-semibold text-gray-900">instance de gouvernance disponible</h4>
                                 <template x-for="committee in availableCommittees" :key="committee.value">
                                     <div @click="toggleCommittee(committee.value)"
                                          :class="selectedCommittees.includes(committee.value) ? 'border-emerald-500 bg-emerald-50' : 'border-gray-200 hover:border-gray-300'"
@@ -408,6 +419,7 @@
 
         <!-- Access Request Modal -->
         <div x-show="showAccessRequest" 
+             x-cloak
              x-transition:enter="transition ease-out duration-500"
              x-transition:enter-start="opacity-0 scale-95"
              x-transition:enter-end="opacity-100 scale-100"
@@ -463,8 +475,8 @@
                                     class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
                                 <option value="audit" class="py-2">Comité d'Audit</option>
                                 <option value="governance" class="py-2">Comité de Gouvernance</option>
-                                                        <option value="strategic" class="py-2">Comité des Orientations Stratégiques</option>
-                        <option value="board" class="py-2">Conseil d'Administration</option>
+                                <option value="strategic" class="py-2">Comité des Orientations Stratégiques</option>
+                                <option value="board" class="py-2">Conseil d'Administration</option>
                             </select>
                             <p class="text-xs text-gray-500 mt-1">Maintenez Ctrl (ou Cmd) pour sélectionner plusieurs comités</p>
                         </div>
@@ -501,6 +513,7 @@
 
         <!-- Admin Registration Modal -->
         <div x-show="showAdminRegistration" 
+             x-cloak
              x-transition:enter="transition ease-out duration-500"
              x-transition:enter-start="opacity-0 scale-95"
              x-transition:enter-end="opacity-100 scale-100"
@@ -603,6 +616,7 @@
 
         <!-- MFA Information Modal -->
         <div x-show="showMFAInfo" 
+             x-cloak
              x-transition:enter="transition ease-out duration-500"
              x-transition:enter-start="opacity-0 scale-95"
              x-transition:enter-end="opacity-100 scale-100"
@@ -701,62 +715,80 @@
     </div>
 
     <!-- Footer -->
-    <footer class="bg-gray-900 text-white py-16">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="grid md:grid-cols-4 gap-8">
-                <!-- ANEP Info -->
-                <div class="md:col-span-2">
+    <footer class="bg-black py-16 border-t border-white/10 relative overflow-hidden">
+        <!-- Background Pattern -->
+        <div class="absolute inset-0 opacity-5">
+            <div class="absolute top-0 left-0 w-full h-full bg-[url('data:image/svg+xml,%3Csvg width="60" height="60" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"%3E%3Cg fill="none" fill-rule="evenodd"%3E%3Cg fill="%23ffffff" fill-opacity="0.1"%3E%3Ccircle cx="30" cy="30" r="1"/%3E%3C/g%3E%3C/g%3E%3C/svg%3E')]"></div>
+        </div>
+        
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <!-- Main Footer Content -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
+                <!-- Company Info -->
+                <div class="lg:col-span-2">
                     <div class="flex items-center space-x-4 mb-6">
                         <div class="w-10 h-10 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center">
-                            <span class="text-white font-bold text-lg">A</span>
+                            <img src="/assets/logo.png" alt="Logo BoardFlow" class="w-8 h-8" />
                         </div>
                         <div>
-                            <h3 class="font-bold text-xl">ANEP</h3>
-                            <p class="text-gray-400 text-sm">Agence Nationale des Equipements Publics</p>
+                            <span class="text-white font-bold text-2xl">BoardFlow</span>
+                            <p class="text-gray-400 text-sm">Gouvernance Documentaire</p>
                         </div>
                     </div>
-                    <p class="text-gray-400 mb-6 max-w-md">
-                        Plateforme complète de gestion documentaire pour les comités stratégiques. <br>
-                        Optimisez la gestion et la traçabilité de vos réunions et documents officiels.
+                    <p class="text-gray-400 mb-6 leading-relaxed max-w-md">
+                        Plateforme BoardFlow pour la gestion documentaire des comités stratégiques. 
+                        Sécurisée, intuitive et conforme aux standards de gouvernance.
                     </p>
                     <div class="flex space-x-4">
-                        <a href="https://www.anep.ma/" target="_blank" class="text-gray-400 hover:text-white transition-colors">Site officiel</a>
-                        <a href="https://www.linkedin.com/company/anep-maroc" target="_blank" class="text-gray-400 hover:text-white transition-colors">LinkedIn</a>
+                        <a href="https://www.linkedin.com/company/anep-maroc" target="_blank" class="w-10 h-10 bg-gray-800 rounded-lg flex items-center justify-center text-gray-400 hover:text-white hover:bg-blue-600 transition-colors">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
+                            </svg>
+                        </a>
                     </div>
                 </div>
-
-                <!-- Solutions -->
+                
+                <!-- Quick Links -->
                 <div>
-                    <h4 class="font-semibold text-lg mb-4">Solutions</h4>
-                    <ul class="space-y-2 text-gray-400">
-                        <li><a href="#" class="hover:text-white transition-colors">Gestion des Réunions</a></li>
-                        <li><a href="#" class="hover:text-white transition-colors">Gestion Documentaire</a></li>
-                        <li><a href="#" class="hover:text-white transition-colors">Suivi des Actions</a></li>
-                        <li><a href="#" class="hover:text-white transition-colors">Tableaux de Bord</a></li>
+                    <h3 class="text-white font-semibold text-lg mb-6">Liens Rapides</h3>
+                    <ul class="space-y-3">
+                        <li><a href="#features" class="text-gray-400 hover:text-white transition-colors">Fonctionnalités</a></li>
+                        <li><a href="#faq" class="text-gray-400 hover:text-white transition-colors">FAQ</a></li>
                     </ul>
                 </div>
-
-                <!-- Contact -->
+                
+                <!-- Contact Info -->
                 <div>
-                    <h4 class="font-semibold text-lg mb-4">Contact</h4>
-                    <ul class="space-y-2 text-gray-400 text-sm">
-                        <li>Adresse : Rue Bani Abid, Avenue Mohamed Ben Hassan Alouazzani, Hay Nahdda 2, Takaddoum – Rabat.</li>
-                        <li>Téléphone : +212 538 00 51 00</li>
-                        <li>Email : contact@anep.ma</li>
-                        <li>Fax : 05 37 75 14 20</li>
-                    </ul>
+                    <h3 class="text-white font-semibold text-lg mb-6">Contact</h3>
+                    <div class="space-y-3">
+                        <div class="flex items-center space-x-3 text-gray-400">
+                            <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                            </svg>
+                            <span class="text-sm">contact@anep.ma</span>
+                        </div>
+                        <div class="flex items-center space-x-3 text-gray-400">
+                            <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
+                            </svg>
+                            <span class="text-sm">+212 530 38 02 59</span>
+                        </div>
+                        <div class="flex items-center space-x-3 text-gray-400">
+                            <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            </svg>
+                            <span class="text-sm">Rabat, Maroc</span>
+                        </div>
+                    </div>
                 </div>
             </div>
-
-            <div class="border-t border-gray-800 mt-12 pt-8">
-                <div class="flex flex-col md:flex-row justify-between items-center">
-                    <p class="text-gray-400 text-sm">
-                        © 2025 ANEP. Tous droits réservés.
-                    </p>
-                    <div class="flex space-x-6 mt-4 md:mt-0">
-                        <a href="#" class="text-gray-400 hover:text-white text-sm transition-colors">Mentions légales</a>
-                        <a href="#" class="text-gray-400 hover:text-white text-sm transition-colors">Politique de confidentialité</a>
-                        <a href="#" class="text-gray-400 hover:text-white text-sm transition-colors">Conditions d'utilisation</a>
+            
+            <!-- Bottom Footer -->
+            <div class="border-t border-gray-800 pt-8">
+                <div class="flex flex-col md:flex-row items-center justify-between">
+                    <div class="text-gray-500 text-sm mb-4 md:mb-0">
+                        © 2025 BoardFlow. Tous droits réservés.
                     </div>
                 </div>
             </div>
@@ -793,7 +825,7 @@
                     },
                     {
                         value: 'committee_member',
-                        label: 'Membre de Comité',
+                        label: "membre de l'instance de gouvernance",
                         description: 'Accès aux comités assignés avec permissions de consultation et contribution',
                         color: 'text-blue-600',
                         iconPath: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z',
@@ -883,25 +915,35 @@
                 showMFAInfo: false,
                 
                 init() {
-                    this.loadCommitteeStats();
-                },
-
-                loadCommitteeStats() {
-                    fetch('/api/auth/committee-stats')
-                        .then(response => response.json())
-                        .then(data => {
-                            if (data.success && data.stats) {
-                                // Mettre à jour les statistiques des comités
-                                this.committees.forEach(committee => {
-                                    if (data.stats[committee.value]) {
-                                        committee.stats = data.stats[committee.value];
-                                    }
-                                });
-                            }
-                        })
-                        .catch(error => {
-                            console.error('Erreur lors du chargement des statistiques:', error);
-                        });
+                    // S'assurer que les modals ne sont pas affichés au chargement
+                    this.showMFAInfo = false;
+                    this.mfaInfo = null;
+                    this.showAdminRegistration = false;
+                    this.showAccessRequest = false;
+                    
+                    // Protection supplémentaire avec un délai
+                    setTimeout(() => {
+                        this.showMFAInfo = false;
+                        this.mfaInfo = null;
+                        this.showAdminRegistration = false;
+                        this.showAccessRequest = false;
+                    }, 100);
+                    
+                    // Protection finale après un délai plus long
+                    setTimeout(() => {
+                        this.showMFAInfo = false;
+                        this.mfaInfo = null;
+                        this.showAdminRegistration = false;
+                        this.showAccessRequest = false;
+                    }, 500);
+                    
+                    // Protection ultime après 1 seconde
+                    setTimeout(() => {
+                        this.showMFAInfo = false;
+                        this.mfaInfo = null;
+                        this.showAdminRegistration = false;
+                        this.showAccessRequest = false;
+                    }, 1000);
                 },
                 
                 get availableCommittees() {
@@ -1070,40 +1112,40 @@
                 },
 
                 submitAccessRequest() {
-  this.accessRequestSubmitting = true;
-  this.clearErrors();
+                    this.accessRequestSubmitting = true;
+                    this.clearErrors();
 
-  fetch('/api/access-request', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-    },
-    body: JSON.stringify({
-      name: this.accessRequest.name,
-      email: this.accessRequest.email,
-      position: this.accessRequest.position,
-      committees: this.accessRequest.committees,
-      reason: this.accessRequest.reason
-    })
-  })
-  .then(response => response.json())
-  .then(data => {
-    if (data && data.success) {
-      this.showAccessRequest = false;
-      this.accessRequest = { name: '', email: '', position: '', committees: [], reason: '' };
-      alert(data.message || "Votre demande d'accès a été envoyée avec succès !");
-    } else {
-      alert((data && data.message) || "Erreur lors de l'envoi de la demande.");
-    }
-    this.accessRequestSubmitting = false;
-  })
-  .catch(error => {
-    console.error('Access request error:', error);
-    alert('Erreur de connexion au serveur.');
-    this.accessRequestSubmitting = false;
-  });
-},
+                    fetch('/api/access-request', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                        },
+                        body: JSON.stringify({
+                            name: this.accessRequest.name,
+                            email: this.accessRequest.email,
+                            position: this.accessRequest.position,
+                            committees: this.accessRequest.committees,
+                            reason: this.accessRequest.reason
+                        })
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data && data.success) {
+                            this.showAccessRequest = false;
+                            this.accessRequest = { name: '', email: '', position: '', committees: [], reason: '' };
+                            alert(data.message || "Votre demande d'accès a été envoyée avec succès !");
+                        } else {
+                            alert((data && data.message) || "Erreur lors de l'envoi de la demande.");
+                        }
+                        this.accessRequestSubmitting = false;
+                    })
+                    .catch(error => {
+                        console.error('Access request error:', error);
+                        alert('Erreur de connexion au serveur.');
+                        this.accessRequestSubmitting = false;
+                    });
+                },
 
                 submitAdminRegistration() {
                     this.adminRegistrationSubmitting = true;
@@ -1141,6 +1183,9 @@
                                     temp_code: data.temp_mfa_code || ''
                                 };
                                 this.showMFAInfo = true;
+                            } else {
+                                this.mfaInfo = null;
+                                this.showMFAInfo = false;
                             }
                             alert(data.message || 'Compte administrateur créé avec succès.');
                         } else {
@@ -1151,9 +1196,20 @@
                     .catch(error => {
                         this.errors.general = 'Erreur de connexion. Veuillez réessayer.';
                         this.adminRegistrationSubmitting = false;
+                        this.mfaInfo = null;
+                        this.showMFAInfo = false;
                     });
                 }
             }));
+        });
+
+        // Protection supplémentaire pour les modals
+        document.addEventListener('DOMContentLoaded', function() {
+            // Forcer la fermeture de tous les modals au chargement de la page
+            const modals = document.querySelectorAll('[x-show*="showMFAInfo"], [x-show*="showAdminRegistration"], [x-show*="showAccessRequest"]');
+            modals.forEach(modal => {
+                modal.style.display = 'none';
+            });
         });
     </script>
 </body>

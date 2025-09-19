@@ -308,7 +308,8 @@ function formatDate($dateString) {
                                                 </svg>
                                             </button>
                                             <div x-show="openMenuId === document.id" class="absolute right-0 mt-2 w-36 bg-popover border border-border rounded shadow z-10" style="display:none;" x-transition>
-                                                <button class="w-full text-left px-3 py-2 text-sm hover:bg-muted" @click.stop="confirmDelete(document)">Supprimer</button>
+                                                <button class="w-full text-left px-3 py-2 text-sm hover:bg-muted" @click.stop="editDocument(document)">Modifier</button>
+                                                <button class="w-full text-left px-3 py-2 text-sm hover:bg-muted text-red-600" @click.stop="confirmDelete(document)">Supprimer</button>
                                             </div>
                                         </div>
                                     </div>
