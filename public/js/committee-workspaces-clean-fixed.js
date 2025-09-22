@@ -1292,8 +1292,24 @@ function logout() {
     // Close menu after action
     const menu = document.getElementById('user-menu');
     if (menu) menu.classList.add('hidden');
-    // Redirect to logout
-    window.location.href = '/logout';
+    // POST logout with CSRF to comply with Laravel route
+    try {
+        const tokenMeta = document.querySelector('meta[name="csrf-token"]');
+        const csrfToken = tokenMeta ? tokenMeta.getAttribute('content') : null;
+        fetch('/logout', {
+            method: 'POST',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': csrfToken || ''
+            }
+        }).then(() => {
+            window.location.href = '/';
+        }).catch(() => {
+            window.location.href = '/';
+        });
+    } catch (e) {
+        window.location.href = '/';
+    }
 }
 
 // Variables globales
