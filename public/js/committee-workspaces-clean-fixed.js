@@ -10,6 +10,14 @@ window.__overviewCache = window.__overviewCache || {};
 window.__membersCache = window.__membersCache || {};
 window.__calendarCache = window.__calendarCache || {};
 
+// LocalStorage cache helpers (persist across reloads for instant first paint)
+function getPersistentCache(key) {
+    try { return localStorage.getItem(key) || ''; } catch (_) { return ''; }
+}
+function setPersistentCache(key, value) {
+    try { localStorage.setItem(key, value); } catch (_) {}
+}
+
 // Variables globales pour le calendrier
 window.currentCalendarMonth = new Date().getMonth();
 window.currentCalendarYear = new Date().getFullYear();
@@ -1291,6 +1299,11 @@ window.switchTab = function(tabName) {
     if (tabName === 'documents') cachedHtml = window.__documentsCache[`${selectedCommittee}:${window.documentsSortBy}:${window.documentsViewMode}`] || '';
     if (tabName === 'members') cachedHtml = window.__membersCache[selectedCommittee] || '';
     if (tabName === 'calendar') cachedHtml = window.__calendarCache[selectedCommittee] || '';
+    if (!cachedHtml) {
+        // fallback to persisted cache
+        const persistKey = `cw:${tabName}:${selectedCommittee}:${tabName==='documents'? (window.documentsSortBy+':'+window.documentsViewMode):'v1'}`;
+        cachedHtml = getPersistentCache(persistKey);
+    }
     if (target) target.innerHTML = cachedHtml || (placeholders[tabName] || '');
     
     // Charger le contenu de l'onglet
@@ -1385,6 +1398,7 @@ async function loadOverviewContent(committee) {
     console.log('HTML généré:', finalHTML);
     container.innerHTML = finalHTML;
     window.__overviewCache[committee] = finalHTML;
+    setPersistentCache(`cw:overview:${committee}:v1`, finalHTML);
     console.log('HTML injecté dans le container');
     
     // Charger les documents (CommitteeDocuments)
@@ -1928,6 +1942,7 @@ async function loadCalendarContent(committee) {
     
     container.innerHTML = calendarHTML;
     window.__calendarCache[committee] = calendarHTML;
+    setPersistentCache(`cw:calendar:${committee}:v1`, calendarHTML);
     console.log('HTML injecté dans le container');
     
     console.log('=== FIN loadCalendarContent ===');

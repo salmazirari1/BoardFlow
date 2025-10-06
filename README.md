@@ -9,7 +9,7 @@ Cette plateforme web interne développée en Laravel (PHP) avec MySQL vise à ce
 ### 🏢 Gestion des Comités
 - **Comité d'Audit** : Contrôle et supervision financière
 - **Comité de Gouvernance** : Politiques et procédures
-- **Orientations Stratégiques** : Vision et stratégie long terme
+- **Comité des orientations Stratégiques** : Vision et stratégie long terme
 - **Conseil d'Administration** : Direction exécutive
 
 ### 📁 Structure Documentaire

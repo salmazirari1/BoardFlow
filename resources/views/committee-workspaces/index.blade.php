@@ -254,13 +254,49 @@
             <div class="space-y-8">
                 <!-- Committee Metrics -->
                 <div id="committee-metrics">
-                    <!-- Les métriques seront chargées dynamiquement -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        @foreach(($committeeMetrics ?? []) as $metric)
+                            <div class="bg-white p-6 rounded-xl border border-gray-200">
+                                <div class="flex items-center justify-between mb-4">
+                                    <div class="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center">
+                                        <svg class="w-5 h-5 {{ $metric['color'] ?? 'text-gray-600' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2v20M2 12h20" />
+                                        </svg>
+                                    </div>
+                                    <span class="text-xs font-medium {{ ($metric['trend'] ?? '') === 'up' ? 'text-green-600' : ((($metric['trend'] ?? '') === 'down') ? 'text-red-600' : 'text-gray-500') }}">
+                                        {{ $metric['change'] ?? '' }}
+                                    </span>
+                                </div>
+                                <h3 class="text-2xl font-bold text-gray-900 mb-1">{{ $metric['value'] ?? '-' }}</h3>
+                                <p class="text-sm text-gray-500">{{ $metric['label'] ?? '' }}</p>
+                            </div>
+                        @endforeach
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-1 lg:grid-cols-1 gap-8">
                     <!-- Committee Documents -->
                     <div id="committee-documents-overview">
-                        <!-- Les documents seront chargés dynamiquement -->
+                        <div class="bg-white border border-gray-200 rounded-lg p-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="font-semibold text-lg text-gray-900">Documents récents</h3>
+                            </div>
+                            @if(($recentDocuments ?? collect())->count() === 0)
+                                <p class="text-sm text-gray-500">Aucun document récent.</p>
+                            @else
+                                <div class="space-y-2">
+                                    @foreach(($recentDocuments ?? []) as $doc)
+                                        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                                            <div>
+                                                <div class="font-medium text-sm text-gray-900">{{ $doc->name ?? $doc->title ?? 'Document' }}</div>
+                                                <div class="text-xs text-gray-500">{{ $doc->created_at?->format('d/m/Y') }}</div>
+                                            </div>
+                                            <span class="text-xs px-2 py-1 rounded-full border bg-gray-50 text-gray-600 border-gray-200">{{ $doc->status ?? 'draft' }}</span>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
                     </div>
                 </div>
             </div>
@@ -268,8 +304,29 @@
 
         <!-- Documents -->
         <div id="tab-documents" class="tab-content hidden">
-                            <div id="committee-documents">
-                <!-- Le contenu complet des documents sera chargé dynamiquement -->
+            <div id="committee-documents">
+                <div class="space-y-6">
+                    <div class="bg-white border border-gray-200 rounded-lg p-6">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-semibold text-lg text-gray-900">Documents</h3>
+                        </div>
+                        @if(($recentDocuments ?? collect())->count() === 0)
+                            <div class="text-sm text-gray-500 mt-4">Aucun document pour le moment.</div>
+                        @else
+                            <div class="mt-4 divide-y divide-gray-200">
+                                @foreach(($recentDocuments ?? []) as $doc)
+                                    <div class="py-3 flex items-center justify-between">
+                                        <div class="min-w-0">
+                                            <div class="font-medium text-sm text-gray-900 truncate">{{ $doc->name ?? $doc->title ?? 'Document' }}</div>
+                                            <div class="text-xs text-gray-500">par {{ $doc->author ?? '—' }} • {{ $doc->created_at?->format('d/m/Y') }}</div>
+                                        </div>
+                                        <span class="ml-4 text-xs text-gray-500">{{ $doc->size ? ($doc->size . ' Ko') : '' }}</span>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -283,14 +340,20 @@
         <!-- Members -->
         <div id="tab-members" class="tab-content hidden">
             <div id="committee-members">
-                <!-- Les membres seront chargés dynamiquement -->
+                <div class="bg-white border border-gray-200 rounded-lg p-6">
+                    <h3 class="font-semibold text-lg text-gray-900 mb-2">Membres</h3>
+                    <p class="text-sm text-gray-500">Aucun membre à afficher pour l'instant.</p>
+                </div>
             </div>
         </div>
 
         <!-- Calendar -->
         <div id="tab-calendar" class="tab-content hidden">
             <div id="committee-calendar">
-                <!-- Le calendrier sera chargé dynamiquement -->
+                <div class="bg-white border border-gray-200 rounded-lg p-6">
+                    <h3 class="font-semibold text-lg text-gray-900 mb-2">Calendrier</h3>
+                    <p class="text-sm text-gray-500">Aucun évènement à venir.</p>
+                </div>
             </div>
         </div>
     </main>
