@@ -4,6 +4,11 @@ window.activeStage = 0;
 window.documentsViewMode = 'grid';
 window.documentsSortBy = 'modified';
 window.membersViewMode = 'grid';
+// Cache simple pour documents rendus par comité/tri/vue
+window.__documentsCache = window.__documentsCache || {};
+window.__overviewCache = window.__overviewCache || {};
+window.__membersCache = window.__membersCache || {};
+window.__calendarCache = window.__calendarCache || {};
 
 // Variables globales pour le calendrier
 window.currentCalendarMonth = new Date().getMonth();
@@ -255,92 +260,13 @@ window.documentData = [];
 
 // Fonction pour charger les documents depuis localStorage
 function loadDocumentsFromStorage() {
-    const stored = localStorage.getItem('committeeDocuments');
-    if (stored) {
-        documentData = JSON.parse(stored);
-        console.log('Documents chargés depuis localStorage:', documentData.length);
-    } else {
-        // Données par défaut si rien n'est stocké - avec catégories pour tester les vraies statistiques
-        documentData = [
-            {
-                id: 1,
-                name: 'Rapport Audit Q4 2024.pdf',
-                type: 'PDF',
-                size: '2.4 MB',
-                modified: '2025-01-20T18:30:00Z',
-                author: 'Marie Dubois',
-                status: 'Approuvé',
-                category: 'audit'
-            },
-            {
-                id: 2,
-                name: 'Politique Sécurité v3.2.docx',
-                type: 'DOCX',
-                size: '856 KB',
-                modified: '2025-01-20T16:45:00Z',
-                author: 'Jean Martin',
-                status: 'En révision',
-                category: 'governance'
-            },
-            {
-                id: 3,
-                name: 'Plan Stratégique 2025-2027.pptx',
-                type: 'PPTX',
-                size: '4.1 MB',
-                modified: '2025-01-20T14:20:00Z',
-                author: 'Sophie Laurent',
-                status: 'Brouillon',
-                category: 'strategic'
-            },
-            {
-                id: 4,
-                name: 'Matrice Risques Opérationnels.xlsx',
-                type: 'XLSX',
-                size: '1.2 MB',
-                modified: '2025-01-20T12:15:00Z',
-                author: 'Pierre Moreau',
-                status: 'Approuvé',
-                category: 'audit'
-            },
-            {
-                id: 5,
-                name: 'Résolution Conseil Administration.pdf',
-                type: 'PDF',
-                size: '3.2 MB',
-                modified: '2025-01-19T10:30:00Z',
-                author: 'Claire Dubois',
-                status: 'Approuvé',
-                category: 'board'
-            },
-            {
-                id: 6,
-                name: 'Procédure Contrôle Interne.docx',
-                type: 'DOCX',
-                size: '1.8 MB',
-                modified: '2025-01-18T15:20:00Z',
-                author: 'Marc Bernard',
-                status: 'En révision',
-                category: 'governance'
-            },
-            {
-                id: 7,
-                name: 'Objectifs Stratégiques 2025.xlsx',
-                type: 'XLSX',
-                size: '2.1 MB',
-                modified: '2025-01-17T11:45:00Z',
-                author: 'Anne Moreau',
-                status: 'Brouillon',
-                category: 'strategic'
-            }
-        ];
-        console.log('Données par défaut chargées avec catégories:', documentData.length);
-    }
+    // Désactivation des mocks pour n'afficher que des documents réels
+    documentData = [];
 }
 
 // Fonction pour sauvegarder les documents dans localStorage
 function saveDocumentsToStorage() {
-    localStorage.setItem('committeeDocuments', JSON.stringify(documentData));
-    console.log('Documents sauvegardés dans localStorage:', documentData.length);
+    // no-op (désactivé)
 }
 // Fonction pour charger les données de workflow depuis localStorage
 function loadWorkflowFromStorage() {
@@ -626,9 +552,6 @@ let workflowData = {
         ]
     }
 };
-
-
-
 // Configuration des données pour chaque comité
 const committeeData = {
     audit: {
@@ -830,7 +753,6 @@ function quickAction(action) {
     console.log(`Action rapide: ${action} pour le comité ${selectedCommittee}`);
     alert(`Action: ${action}`);
 }
-
 // Fonctions utilitaires
 function getTrendIcon(trend) {
     switch (trend) {
@@ -1198,7 +1120,6 @@ function markNotificationAsRead(notificationId) {
         updateUnreadCount();
     }
 }
-
 function setNotificationFilter(filter) {
     console.log('Set notification filter:', filter);
     
@@ -1319,6 +1240,8 @@ window.activeStage = 0;
 window.documentsViewMode = 'grid';
 window.documentsSortBy = 'modified';
 window.membersViewMode = 'grid';
+// Cache simple pour documents rendus par comité/tri/vue
+window.__documentsCache = window.__documentsCache || {};
 
 // Variables globales pour le calendrier
 window.currentCalendarMonth = new Date().getMonth();
@@ -1346,6 +1269,30 @@ window.switchTab = function(tabName) {
     });
     document.getElementById(`tab-${tabName}`).classList.remove('hidden');
     
+    // Placeholder immédiat
+    const placeholders = {
+        overview: '<div class="p-6 text-sm text-gray-500">Chargement de la vue d\'ensemble…</div>',
+        documents: '<div class="p-6 text-sm text-gray-500">Chargement des documents…</div>',
+        workflow: '<div class="p-6 text-sm text-gray-500">Chargement du workflow…</div>',
+        members: '<div class="p-6 text-sm text-gray-500">Chargement des membres…</div>',
+        calendar: '<div class="p-6 text-sm text-gray-500">Chargement du calendrier…</div>'
+    };
+    const targetIds = {
+        overview: 'committee-metrics',
+        documents: 'committee-documents',
+        workflow: 'tab-workflow',
+        members: 'committee-members',
+        calendar: 'committee-calendar'
+    };
+    const target = document.getElementById(targetIds[tabName]);
+    // utiliser cache si disponible, sinon placeholder
+    let cachedHtml = '';
+    if (tabName === 'overview') cachedHtml = window.__overviewCache[selectedCommittee] || '';
+    if (tabName === 'documents') cachedHtml = window.__documentsCache[`${selectedCommittee}:${window.documentsSortBy}:${window.documentsViewMode}`] || '';
+    if (tabName === 'members') cachedHtml = window.__membersCache[selectedCommittee] || '';
+    if (tabName === 'calendar') cachedHtml = window.__calendarCache[selectedCommittee] || '';
+    if (target) target.innerHTML = cachedHtml || (placeholders[tabName] || '');
+    
     // Charger le contenu de l'onglet
     loadTabContent();
 }
@@ -1357,10 +1304,25 @@ function loadTabContent() {
     
     switch (activeTab) {
         case 'overview':
-            loadOverviewContent(selectedCommittee);
+            if (window.__overviewCache[selectedCommittee]) {
+                const c = document.getElementById('committee-metrics');
+                if (c) c.innerHTML = window.__overviewCache[selectedCommittee];
+                requestAnimationFrame(() => loadOverviewContent(selectedCommittee));
+            } else {
+                loadOverviewContent(selectedCommittee);
+            }
             break;
         case 'documents':
-            loadDocumentsContent(selectedCommittee);
+            // essayer cache
+            const cacheKey = `${selectedCommittee}:${window.documentsSortBy}:${window.documentsViewMode}`;
+            const container = document.getElementById('committee-documents');
+            if (window.__documentsCache[cacheKey] && container) {
+                container.innerHTML = window.__documentsCache[cacheKey];
+                // re-render complet en tâche suivante pour actualiser
+                requestAnimationFrame(() => loadDocumentsContent(selectedCommittee));
+            } else {
+                loadDocumentsContent(selectedCommittee);
+            }
             break;
         case 'workflow':
             loadWorkflowContent(selectedCommittee);
@@ -1422,6 +1384,7 @@ async function loadOverviewContent(committee) {
     
     console.log('HTML généré:', finalHTML);
     container.innerHTML = finalHTML;
+    window.__overviewCache[committee] = finalHTML;
     console.log('HTML injecté dans le container');
     
     // Charger les documents (CommitteeDocuments)
@@ -1536,7 +1499,6 @@ async function loadDocumentsContent(committee) {
                 return new Date(b.modified) - new Date(a.modified);
         }
     });
-    
     container.innerHTML = `
         <div class="space-y-6">
             <!-- Header -->
@@ -1715,7 +1677,6 @@ async function loadDocumentsContent(committee) {
         </div>
     `;
 }
-
 // Fonction pour charger le contenu de l'onglet Workflow
 async function loadWorkflowContent(committee) {
     console.log('=== DÉBUT loadWorkflowContent ===');
@@ -1903,7 +1864,6 @@ async function loadMembersContent(committee) {
     
     console.log('=== FIN loadMembersContent ===');
 }
-
 // Fonction pour charger le contenu de l'onglet Calendrier
 async function loadCalendarContent(committee) {
     console.log('=== DÉBUT loadCalendarContent ===');
@@ -1967,6 +1927,7 @@ async function loadCalendarContent(committee) {
     console.log('HTML généré:', calendarHTML);
     
     container.innerHTML = calendarHTML;
+    window.__calendarCache[committee] = calendarHTML;
     console.log('HTML injecté dans le container');
     
     console.log('=== FIN loadCalendarContent ===');
@@ -2095,7 +2056,6 @@ function generateMonthlyCalendar(month, year, events) {
     calendarHTML += '</div>';
     return calendarHTML;
 }
-
 // Fonction pour générer la liste des événements à venir
 function generateUpcomingEvents(events) {
     const now = new Date();
@@ -2193,13 +2153,24 @@ let currentCalendarMonth = new Date().getMonth();
 let currentCalendarYear = new Date().getFullYear();
 
 // ==== Ajout utilitaires API ====
+// Cache léger pour éviter les requêtes répétées
+window.__committeeIdCache = window.__committeeIdCache || {};
 async function resolveCommitteeIdByType(type) {
     try {
-        const res = await fetch('/documents/committees-json', { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        if (window.__committeeIdCache[type]) {
+            return window.__committeeIdCache[type];
+        }
+        const res = await fetch('/api/committees/ids-by-type', { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
         if (!res.ok) throw new Error('Failed to resolve committees');
-        const committees = await res.json();
-        const match = (committees || []).find(c => c.type === type);
-        return match ? match.id : null;
+        const pairs = await res.json();
+        if (Array.isArray(pairs)) {
+            for (const p of pairs) {
+                if (p && p.type) {
+                    window.__committeeIdCache[p.type] = p.id;
+                }
+            }
+        }
+        return window.__committeeIdCache[type] || null;
     } catch (e) {
         console.error('Erreur résolution committeeId:', e);
         return null;
@@ -2279,7 +2250,6 @@ function selectDate(dateString) {
     // Ici on pourrait ouvrir un modal pour ajouter un événement à cette date
     openAddEventModal(dateString);
 }
-
 function viewEvent(eventId) {
     console.log('Voir événement:', eventId);
     console.log('calendarData disponible:', window.calendarData);
@@ -2634,7 +2604,6 @@ function loadCalendarFromStorage() {
         }
     }
 }
-
 // Fonction pour générer le HTML des membres
 function generateMembersHTML(members) {
     if (members.length === 0) {
@@ -2832,7 +2801,6 @@ function generateMembersList(members) {
     
     return `<div class="bg-white border border-gray-200 rounded-lg divide-y divide-gray-200">${membersRows}</div>`;
 }
-
 // Fonctions auxiliaires pour les membres
 function getMemberStatusColor(status) {
     switch (status) {
@@ -3072,7 +3040,7 @@ function getMetricsData(committee) {
     console.log('workflowData:', workflowData);
     
     // Filtrer les documents par comité
-    const committeeDocuments = documentData.filter(doc => doc.category === committee);
+    const committeeDocuments = (window.documentData || []).filter(doc => doc.category === committee);
     console.log('Documents du comité:', committeeDocuments);
     
     // Calculer les statistiques des documents
@@ -3409,7 +3377,6 @@ async function loadCommitteeDocumentsOverview(committee) {
     `).join('');
     
     console.log('documentsHTML généré:', documentsHTML.length, 'caractères');
-    
     container.innerHTML = `
         <div class="space-y-6">
             <div>
@@ -3587,7 +3554,6 @@ const items = activeStageItems;
             </div>
         </div>
     `).join('');
-    
     container.innerHTML = `
         <div class="space-y-6">
             <!-- Workflow Header -->
@@ -3760,10 +3726,11 @@ function setActiveStage(stageIndex) {
 
 // Initialisation
 document.addEventListener('DOMContentLoaded', function() {
-    // Charger les données depuis localStorage
-    loadDocumentsFromStorage();
-    loadWorkflowFromStorage();
-    loadMembersFromStorage();
+    // Ne pas charger de mocks; laisser les onglets consommer l'API réelle
+    loadDocumentsFromStorage(); // maintenant noop pour documents
+    // Optionnel: conserver workflow/membres locaux si nécessaire pour d'autres écrans
+    // loadWorkflowFromStorage();
+    // loadMembersFromStorage();
     
     // Initialiser le header avec le comité par défaut
     updateCommitteeHeader();
@@ -3774,10 +3741,34 @@ document.addEventListener('DOMContentLoaded', function() {
     // Mettre à jour les icônes du dropdown
     updateDropdownIcons();
     
-    // Charger le contenu de l'onglet actif
+    // Placeholders instantanés sur toutes les zones principales
+    try {
+        const placeholders = {
+            metrics: 'Chargement de la vue d\'ensemble…',
+            documents: 'Chargement des documents…',
+            members: 'Chargement des membres…',
+            calendar: 'Chargement du calendrier…'
+        };
+        const m = document.getElementById('committee-metrics');
+        if (m) m.innerHTML = `<div class="p-6 text-sm text-gray-500">${placeholders.metrics}</div>`;
+        const d = document.getElementById('committee-documents');
+        if (d) d.innerHTML = `<div class="p-6 text-sm text-gray-500">${placeholders.documents}</div>`;
+        const mem = document.getElementById('committee-members');
+        if (mem) mem.innerHTML = `<div class="p-6 text-sm text-gray-500">${placeholders.members}</div>`;
+        const cal = document.getElementById('committee-calendar');
+        if (cal) cal.innerHTML = `<div class="p-6 text-sm text-gray-500">${placeholders.calendar}</div>`;
+    } catch (e) { /* noop */ }
+
+    // Préchargement parallèle des contenus d'onglets
+    const current = selectedCommittee;
+    setTimeout(() => { try { loadOverviewContent(current); } catch(e){} }, 0);
+    setTimeout(() => { try { loadDocumentsContent(current); } catch(e){} }, 0);
+    setTimeout(() => { try { loadMembersContent(current); } catch(e){} }, 0);
+    setTimeout(() => { try { loadCalendarContent(current); } catch(e){} }, 0);
+
+    // Charger le contenu de l'onglet actif (assure un rendu à jour)
     loadTabContent();
 });
-
 // Close dropdowns when clicking outside
 document.addEventListener('click', function(event) {
     const notificationCenter = document.getElementById('notification-center');
@@ -3974,7 +3965,6 @@ function previewDocument(documentId) {
     // Ajouter la modal au body
     document.body.insertAdjacentHTML('beforeend', modalHTML);
 }
-
 function closeDocumentPreviewModal() {
     const modal = document.getElementById('document-preview-modal');
     if (modal) {
@@ -4138,7 +4128,6 @@ function viewAllDocuments() {
                         </button>
                     </div>
                 </div>
-
                 <!-- Documents List -->
                 <div class="p-6">
                     <div id="all-documents-list" class="space-y-3">
@@ -4513,7 +4502,6 @@ function submitEditDocument() {
         tags: tags ? tags.split(',').map(tag => tag.trim()) : [],
         modified: new Date().toISOString()
     };
-    
     console.log('Document modifié:', documentData[docIndex]);
     
     // Sauvegarder dans localStorage
@@ -4862,7 +4850,6 @@ function handleFileLabelClick(e) {
 function closeAddDocumentModal() {
     document.getElementById('add-document-modal').classList.add('hidden');
 }
-
 function submitAddDocument() {
     console.log('=== DÉBUT submitAddDocument ===');
     
@@ -5060,7 +5047,6 @@ function submitAddDocument() {
     
     console.log('=== FIN submitAddDocument ===');
 }
-
 // Modal Configurer Workflow
 function openConfigureWorkflowModal() {
     document.getElementById('configure-workflow-modal').classList.remove('hidden');
@@ -5443,7 +5429,6 @@ function setupFileDragAndDrop() {
         }
     }
 }
-
 function updateFileDisplay(file) {
     const dropZone = document.querySelector('#add-document-modal .border-dashed');
     if (!dropZone) return;
@@ -5596,7 +5581,6 @@ function debugModal() {
     
     console.log('=== FIN DEBUG ===');
 }
-
 // Fonction alternative pour ouvrir le sélecteur de fichier
 function openFileSelector() {
     console.log('Ouverture du sélecteur de fichier via méthode alternative...');
@@ -6118,7 +6102,6 @@ window.submitSendMessage = async function() {
         alert('Erreur lors de l\'envoi du message');
     }
 }
-
 // Fonction pour afficher le menu d'un membre
 window.showMemberMenu = function(evt, memberId) {
     console.log('showMemberMenu appelé avec memberId:', memberId);

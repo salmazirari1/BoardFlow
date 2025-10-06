@@ -93,4 +93,15 @@ class CommitteeController extends Controller
         
         return response()->json($committees);
     }
+
+    /**
+     * Endpoint léger: retourne uniquement {type, id} pour chaque comité
+     */
+    public function idsByType()
+    {
+        $data = Committee::select('id', 'type')->get()->map(function($c){
+            return [ 'type' => $c->type, 'id' => $c->id ];
+        });
+        return response()->json($data);
+    }
 }

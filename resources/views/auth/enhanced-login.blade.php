@@ -944,6 +944,32 @@
                         this.showAdminRegistration = false;
                         this.showAccessRequest = false;
                     }, 1000);
+
+                    // Charger les statistiques réelles des comités au chargement
+                    this.loadCommitteeStats();
+                },
+
+                // Charger les statistiques de documents, réunions et actions par comité
+                loadCommitteeStats() {
+                    fetch('/api/auth/committee-stats', {
+                        method: 'GET',
+                        headers: {
+                            'Accept': 'application/json'
+                        }
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data && data.success && data.stats) {
+                            // Mettre à jour les compteurs pour chaque comité affiché
+                            this.committees = this.committees.map(c => {
+                                const s = data.stats[c.value];
+                                return s ? { ...c, stats: { documents: s.documents || 0, meetings: s.meetings || 0, actions: s.actions || 0 } } : c;
+                            });
+                        }
+                    })
+                    .catch(() => {
+                        // En cas d'erreur, on laisse les valeurs par défaut (0)
+                    });
                 },
                 
                 get availableCommittees() {
@@ -995,6 +1021,8 @@
                             } else {
                                 this.user = data.user;
                                 this.currentStep = 'role_selection';
+                                // Actualiser les stats au moment d'afficher la sélection
+                                this.loadCommitteeStats();
                             }
                         } else {
                             this.attemptCount++;
@@ -1029,6 +1057,8 @@
                     .then(data => {
                         if (data.success) {
                             this.currentStep = 'role_selection';
+                            // Actualiser les stats au moment d'afficher la sélection
+                            this.loadCommitteeStats();
                         } else {
                             this.errors.mfaCode = data.message || 'Code de vérification incorrect';
                         }

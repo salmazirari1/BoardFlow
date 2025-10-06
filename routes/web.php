@@ -248,6 +248,8 @@ Route::patch('/meetings/{meeting}/documents/{document}/status', [MeetingDocument
 
     Route::get('/documents', [DocumentController::class, 'index'])->name('documents.index');
     Route::get('/documents/committees-json', [DocumentController::class, 'getCommitteesJson'])->name('documents.committees-json');
+    // Endpoint léger pour mapping type -> id
+    Route::get('/api/committees/ids-by-type', [CommitteeController::class, 'idsByType'])->name('api.committees.ids-by-type');
     Route::get('/documents/{document}/download', [DocumentController::class, 'download'])->name('documents.download');
     Route::get('/documents/{document}/edit', [DocumentController::class, 'edit'])->name('documents.edit');
     Route::put('/documents/{document}', [DocumentController::class, 'update'])->name('documents.update');
@@ -348,6 +350,14 @@ Route::delete('/action-items/{id}/delete-ajax', [ActionItemController::class, 'd
 });
 
 require __DIR__.'/auth.php';
+
+// Override default Breeze login to use enhanced login page
+Route::get('/login', function () {
+    if (auth()->check()) {
+        return redirect()->route('dashboard');
+    }
+    return redirect()->route('enhanced-login');
+})->name('login');
 
 // Routes SSO
 Route::get('/auth/{provider}/redirect', [App\Http\Controllers\Auth\SSOController::class, 'redirect'])->name('sso.redirect');

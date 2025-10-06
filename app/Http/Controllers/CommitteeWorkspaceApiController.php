@@ -17,9 +17,13 @@ class CommitteeWorkspaceApiController extends Controller
 {
     public function documents(Request $request, Committee $committee)
     {
-        $documents = Document::with(['folder', 'committee', 'user'])
+        $limit = (int) $request->query('limit', 30);
+        $limit = $limit > 0 && $limit <= 200 ? $limit : 30;
+
+        $documents = Document::with(['folder', 'user'])
             ->where('committee_id', $committee->id)
             ->orderByDesc('updated_at')
+            ->limit($limit)
             ->get()
             ->map(function ($doc) use ($committee) {
                 try {
@@ -79,11 +83,13 @@ class CommitteeWorkspaceApiController extends Controller
             })
             ->values();
 
-        return response()->json(['documents' => $documents]);
+        return response()->json(['documents' => $documents, 'limit' => $limit]);
     }
 
     public function members(Request $request, Committee $committee)
     {
+        $limit = (int) $request->query('limit', 50);
+        $limit = $limit > 0 && $limit <= 200 ? $limit : 50;
         // 1) Prendre les membres réellement liés par MeetingParticipant -> user
         $meetingIds = Meeting::where('committee_id', $committee->id)->pluck('id');
         $participantUserIds = MeetingParticipant::whereIn('meeting_id', $meetingIds)
@@ -100,7 +106,7 @@ class CommitteeWorkspaceApiController extends Controller
             $usersQuery->whereJsonContains('assigned_committees', $committee->type);
         }
 
-        $users = $usersQuery->orderBy('name')->get()->map(function ($user) use ($committee) {
+        $users = $usersQuery->orderBy('name')->limit($limit)->get()->map(function ($user) use ($committee) {
             return [
                 'id' => $user->id,
                 'name' => $user->name,
@@ -114,7 +120,7 @@ class CommitteeWorkspaceApiController extends Controller
             ];
         })->values();
 
-        return response()->json(['members' => $users]);
+        return response()->json(['members' => $users, 'limit' => $limit]);
     }
 
     public function workflow(Request $request, Committee $committee)

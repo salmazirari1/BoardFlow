@@ -6,7 +6,7 @@
     <x-header 
         title="Gestion des Réunions" 
         description="Coordination complète du cycle de vie des réunions de gouvernance"
-        :showCommitteeSelector="true"
+        :showCommitteeSelector="false"
         :showNotifications="false"
         :showUserRole="true"
         :headerData="$headerData"
@@ -65,6 +65,15 @@
                         </svg>
                     </button>
                     <span class="font-body font-medium text-text-primary min-w-[200px] text-center" x-text="formatDate()"></span>
+                    <!-- Saut rapide: mois/année + bouton Aujourd'hui -->
+                    <select @change="setMonthYear(parseInt($event.target.value.split('-')[1]), parseInt($event.target.value.split('-')[0]))" class="px-2 py-1 border border-border rounded text-sm">
+                        <template x-for="y in [currentDate.getFullYear()-5, currentDate.getFullYear()-4, currentDate.getFullYear()-3, currentDate.getFullYear()-2, currentDate.getFullYear()-1, currentDate.getFullYear(), currentDate.getFullYear()+1, currentDate.getFullYear()+2]" :key="'y-'+y">
+                            <template x-for="m in 12" :key="'m-'+m">
+                                <option :value="y + '-' + (m-1)" x-text="new Date(y, m-1, 1).toLocaleDateString('fr-FR', { month: 'long' }) + ' ' + y" :selected="currentDate.getMonth() === (m-1) && currentDate.getFullYear() === y"></option>
+                            </template>
+                        </template>
+                    </select>
+                    <button @click="goToToday()" class="px-2 py-1 border border-border rounded text-sm hover:bg-muted transition-smooth">Aujourd'hui</button>
                     <button @click="navigateMonth(1)" class="p-2 border border-border rounded-lg hover:bg-muted transition-smooth">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
@@ -1610,6 +1619,17 @@ function calendarData(meetings, actionItems = []) {
         formatDate() {
             return this.currentDate.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
         },
+        setMonthYear(year, monthIndex) {
+            if (!isNaN(year) && !isNaN(monthIndex)) {
+                this.currentDate = new Date(year, monthIndex, 1);
+                this.selectedDate = null;
+            }
+        },
+        goToToday() {
+            const now = new Date();
+            this.currentDate = new Date(now.getFullYear(), now.getMonth(), 1);
+            this.selectedDate = null;
+        },
 
         getDaysInMonth() {
             const days = [];
@@ -1649,10 +1669,7 @@ function calendarData(meetings, actionItems = []) {
         handleDateClick(day) {
             if (day) {
                 this.selectedDate = day;
-                const meetings = this.getMeetingsForDate(day);
-                if (meetings.length > 0) {
-                    this.selectMeeting(meetings[0]);
-                }
+                // Détails uniquement après sélection explicite d'une réunion
             }
         },
 

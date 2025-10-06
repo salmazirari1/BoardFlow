@@ -560,16 +560,7 @@
                                             :class="getStatusColor(item.status)"
                                             x-text="item.statusLabel"
                                         ></div>
-                                        <template x-if="item.status !== 'completed'">
-                                            <button
-                                                @click="markCompleted(item.id)"
-                                                class="text-green-600 hover:text-white hover:bg-green-600 p-1 rounded transition-all duration-200"
-                                            >
-                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <polyline points="20 6 9 17 4 12"></polyline>
-                                                </svg>
-                                            </button>
-                                        </template>
+                                        
                                     </div>
                                 </div>
 
@@ -1081,6 +1072,8 @@ function committeeSelector() {
             this.selectedCommittee = committee;
             this.open = false;
             window.selectedCommittee = committee.value;
+            // Mettre à jour immédiatement l'UI sans attendre la réponse serveur
+            updateDashboardForCommittee(committee.value);
             
             // Appel AJAX pour sélectionner le comité côté serveur
             fetch('{{ route("committee.select") }}', {
@@ -1386,7 +1379,13 @@ function personalActions() {
             { key: 'urgent', label: 'Urgent' },
             { key: 'pending', label: 'En attente' }
         ],
+        currentCommittee: window.selectedCommittee || 'audit',
         actions: @json($actions),
+        init() {
+            window.addEventListener('committeeChanged', (e) => {
+                this.currentCommittee = e.detail && e.detail.committeeId ? e.detail.committeeId : (window.selectedCommittee || 'audit');
+            });
+        },
         get filteredActions() {
             const byTab = (() => {
                 if (this.activeFilter === 'urgent') {
@@ -1397,11 +1396,11 @@ function personalActions() {
                 }
                 return this.actions;
             })();
-            const current = window.selectedCommittee || 'audit';
+            const current = this.currentCommittee || 'audit';
             return byTab.filter(a => !a.committeeType || a.committeeType === current);
         },
         getFilteredCount(filter) {
-            const current = window.selectedCommittee || 'audit';
+            const current = this.currentCommittee || 'audit';
             if (filter === 'urgent') {
                 return this.actions.filter(item => (item.priority === 'high' || item.status === 'overdue') && (!item.committeeType || item.committeeType === current)).length;
             }
@@ -1459,7 +1458,13 @@ function documentActivity() {
             { key: 'pending', label: 'À approuver' },
             { key: 'recent', label: '24h' }
         ],
+        currentCommittee: window.selectedCommittee || 'audit',
         documents: @json($documents),
+        init() {
+            window.addEventListener('committeeChanged', (e) => {
+                this.currentCommittee = e.detail && e.detail.committeeId ? e.detail.committeeId : (window.selectedCommittee || 'audit');
+            });
+        },
         get filteredDocuments() {
             const base = (() => {
                 if (this.activeDocFilter === 'pending') {
@@ -1470,11 +1475,11 @@ function documentActivity() {
                 }
                 return this.documents;
             })();
-            const current = window.selectedCommittee || 'audit';
+            const current = this.currentCommittee || 'audit';
             return base.filter(d => !d.committeeType || d.committeeType === current);
         },
         getDocFilteredCount(filter) {
-            const current = window.selectedCommittee || 'audit';
+            const current = this.currentCommittee || 'audit';
             if (filter === 'pending') {
                 return this.documents.filter(doc => ['review','pending_approval','pending-approval'].includes(doc.status) && (!doc.committeeType || doc.committeeType === current)).length;
             }

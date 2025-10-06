@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\MFACodeMail;
 
 class RoleSelectionController extends Controller
 {
@@ -231,6 +233,35 @@ class RoleSelectionController extends Controller
         if ($user->mfa_enabled) {
             // Stocker temporairement l'ID utilisateur en session pour MFA
             Session::put('mfa_user_id', $user->id);
+            
+            // Envoyer immédiatement un code MFA par email (même logique que "renvoyer")
+            try {
+                if ($user->mfa_secret) {
+                    $tempCode = $this->mfaService->generateTemporaryCode($user->mfa_secret);
+                    // Optionnel: stocker le code courant (diagnostic/UX)
+                    $user->temp_mfa_code = $tempCode;
+                    $user->save();
+                    
+                    Mail::to($user->email)->send(new MFACodeMail($tempCode, $user->name));
+                    Log::info('MFA TOTP code sent via email (initial login)', [
+                        'user_id' => $user->id,
+                        'email' => $user->email,
+                        'code' => $tempCode,
+                        'time_remaining' => $this->mfaService->getTimeRemaining()
+                    ]);
+                } else {
+                    Log::warning('MFA enabled but secret missing on initial login', [
+                        'user_id' => $user->id,
+                        'email' => $user->email,
+                    ]);
+                }
+            } catch (\Exception $e) {
+                Log::error('Failed to send initial MFA email', [
+                    'user_id' => $user->id,
+                    'email' => $user->email,
+                    'error' => $e->getMessage()
+                ]);
+            }
             
             return response()->json([
                 'success' => true,
